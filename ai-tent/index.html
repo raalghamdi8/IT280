@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>AI-made scene: tent and camel</title>
+<meta name="claude:search" content="An interactive 3D viewer, similar to Sketchfab, showing an animated Arabic tent with a man leading a camel. Students orbit, zoom, play or scrub the animation, and switch on wireframe and skeleton views. It explains how the scene was made with AI and asks students to find its faults. IT 280 Computer Graphics and Multimedia example.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;600&family=Manrope:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F4F6F8,#0E1726);--card:light-dark(#FFF,#18243A);--ink:light-dark(#13213A,#E9EEF6);--soft:light-dark(#4A5872,#B4C0D4);--blue:light-dark(#2D5BC9,#9DB9FF);--on:light-dark(#FFF,#0E1726);--line:light-dark(#D5DCE6,#33425C)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Manrope,system-ui,sans-serif;overflow-x:clip}
+main,header{max-width:1160px;margin:auto;padding:0 16px}
+h1,h2{font-family:"Bricolage Grotesque",Manrope,sans-serif;line-height:1.1;margin:0}
+h1{font-size:clamp(28px,5vw,42px)}h2{font-size:26px;margin-bottom:12px}
+p{max-width:68ch;margin:0 0 12px}
+button{font:600 15px Manrope,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
+button[aria-pressed=true],#play{background:var(--blue);border-color:var(--blue);color:var(--on)}
+:focus-visible{outline:3px solid #E2A04A;outline-offset:2px}
+[lang=ar]{font-family:"IBM Plex Sans Arabic",Manrope,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding-top:22px;padding-bottom:16px}header a{color:var(--blue);font-weight:600}header p{color:var(--soft);margin-top:8px}
+#stage{position:relative;height:min(62vh,600px);min-height:340px;border-radius:22px;overflow:hidden;background:#A9C3E0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#stage:fullscreen{border-radius:0;height:100vh}
+#msg{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#13213A;font-weight:600;padding:20px}
+#badge{position:absolute;left:12px;top:12px;background:#13213A;color:#FFF;font-size:13px;font-weight:600;padding:5px 11px;border-radius:9px;pointer-events:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+#time{flex:1 1 180px;accent-color:var(--blue);height:44px}
+output{font-variant-numeric:tabular-nums;color:var(--soft);width:88px;font-size:14px}
+.bar span{font-size:14px;color:var(--soft);margin-inline-end:4px}
+@media(max-width:600px){#stage{height:46vh;min-height:300px}}
+</style>
+<header>
+<a href="../">IT 280 course home</a>
+<h1 style="margin-top:10px">A tent, a man and a camel, made with AI</h1>
+<p>Turn the scene with your mouse or finger, play the animation, and look under the surface.</p>
+</header>
+<main>
+<div id="stage"><div id="msg" role="status">Loading the 3D scene…</div><div id="badge">AI-generated example</div></div>
+<div class="bar"><button id="play" disabled>Pause</button><input id="time" type="range" min="0" max="11" step="0.01" value="0" aria-label="Animation time"><output id="clock">0.0 / 11.0 s</output><button id="slow" aria-pressed="false">Half speed</button><button id="full">Full screen</button></div>
+<div class="bar"><span>Show</span><button id="wire" aria-pressed="false">Wireframe</button><button id="bones" aria-pressed="false">Skeleton</button></div>
+<div class="bar" id="views"><span>Camera</span></div>
+<p id="stats" style="color:var(--soft);font-size:14px;margin-top:12px"></p>
+
+<style>
+section{padding:34px 0 0}.card{background:var(--card);border-radius:22px;padding:22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.card h3{margin:0 0 6px;font-size:18px}.card p:last-child{margin:0}
+details{background:var(--card);border-radius:16px;padding:0 18px;margin-top:10px}summary{cursor:pointer;font-weight:600;padding:14px 0}details p{padding-bottom:6px}
+</style>
+<section><h2>What to look for</h2><div class="grid">
+<div class="card"><h3>Meshes · <a href="../week08/#ai" style="color:var(--blue)">Week 8</a></h3><p>Turn on <b>Wireframe</b>. The roof is a regular grid. The camel is many simple shapes melted into one surface.</p></div>
+<div class="card"><h3>Hierarchy · <a href="../week09/#ai" style="color:var(--blue)">Week 9</a></h3><p>Turn on <b>Skeleton</b> and watch the man wave. The hand follows the forearm, and the forearm follows the upper arm.</p></div>
+<div class="card"><h3>Skeletal animation · <a href="../week14/#ai" style="color:var(--blue)">Week 14</a></h3><p>Play at <b>Half speed</b>. A planted foot stays in place while the body moves over it. Inverse kinematics finds the knee angle.</p></div>
+</div></section>
+
+<section><h2>Find the faults</h2><p>AI output can look finished and still be wrong. Write down three problems before you open the answers.</p>
+<details><summary>The man at the end of the animation</summary><p>He turns his chest and head towards us, but his hips and feet keep pointing forwards. A real person would step round.</p></details>
+<details><summary>The faces</summary><p>Nobody blinks and the man's mouth never moves. There are no face bones, so no expression is possible.</p></details>
+<details><summary>The surfaces</summary><p>The patterns are flat colours assigned to mesh faces, so their edges look like steps. There are no UV maps and no image textures.</p></details>
+<details><summary>The rope</summary><p>Its position was calculated in advance for each moment. If you edited the man's arm in Blender, the rope would not follow his hand.</p></details>
+</section>
+
+<section><h2>How it was made</h2><div class="card">
+<p>Claude (Anthropic), an AI assistant, wrote a Python script that builds and animates the whole scene in Blender. No downloaded models or images were used.</p>
+<p>It started from two short requests in Arabic: <span lang="ar" dir="rtl">«اريد مودل لخيمة هاته سكربت»</span> (I want a tent model, give me a script) and <span lang="ar" dir="rtl">«اريد فيها كركتر يتحرك وجمل»</span> (add a moving character and a camel). Claude also corrected errors and adjusted the scene after looking at test renders.</p>
+<p>The scene was exported from Blender as glTF (.glb) and is drawn here in real time by your own GPU, using the three.js library. Blender's fabric bump and lighting were not carried over, so it looks simpler than a Blender render.</p>
+</div></section>
+
+<section style="padding-bottom:48px"><details><summary lang="ar" dir="rtl">الشرح بالعربية</summary><div lang="ar" dir="rtl">
+<p>هذا مشهد ثلاثي الأبعاد أنتجه الذكاء الاصطناعي (Claude): كتب سكربت بايثون يبني المشهد ويحرّكه داخل Blender، دون نماذج أو صور جاهزة.</p>
+<p>أدِر المشهد بالفأرة أو الإصبع، وشغّل الحركة، ثم فعّل Wireframe لرؤية الشبكة (mesh) وSkeleton لرؤية الهيكل العظمي.</p>
+<p>قبل فتح الإجابات في قسم Find the faults، اكتب ثلاثة عيوب تلاحظها في المشهد.</p>
+<p>النص الإنجليزي هو المرجع.</p></div></details></section>
+</main>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script>
+addEventListener('error',e=>{const m=document.getElementById('msg');if(m&&!window.ready)m.textContent='The 3D viewer could not load. Check your connection and reload the page.'},true)
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+const $=i=>document.getElementById(i),stage=$('stage'),msg=$('msg');
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+try{
+  const renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+  stage.prepend(renderer.domElement);
+  const scene=new THREE.Scene();scene.background=new THREE.Color(0xA9C3E0);scene.fog=new THREE.Fog(0xC9CFD2,28,60);
+  scene.add(new THREE.HemisphereLight(0xCFE2FF,0xC49A6C,1.5));
+  const sun=new THREE.DirectionalLight(0xFFE2B8,3.2);sun.position.set(-9,12,13);sun.castShadow=true;
+  sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;
+  Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:1,far:45});scene.add(sun);
+  const lamp=new THREE.PointLight(0xFFA050,14,9);lamp.position.set(0,1.9,.4);scene.add(lamp);
+  const cam=new THREE.PerspectiveCamera(38,1,.05,120),orbit=new OrbitControls(cam,renderer.domElement);
+  orbit.enableDamping=true;orbit.maxPolarAngle=1.54;orbit.minDistance=1;orbit.maxDistance=26;
+  // glTF is Y-up: Blender (x, y, z) becomes (x, z, -y)
+  const views={'Whole scene':[[-3.6,2.9,15.5],[-1.1,1.2,2.6]],'Man':[[.1,1.75,8.6],[.85,1.15,5.1]],'Camel':[[-5.2,2,10.6],[-2,1.25,5.1]],'Inside the tent':[[-1.4,1.55,1.9],[.7,.75,-2]],'From above':[[-1,17,8],[-.8,0,1.6]]};
+  let fly=null;
+  const go=(n,fast)=>{const [p,t]=views[n].map(a=>new THREE.Vector3(...a));
+    if(n==='Whole scene'||n==='From above'){const k=Math.max(1,1.35/cam.aspect);p.sub(t).multiplyScalar(k).add(t);if(p.distanceTo(t)>26)p.sub(t).setLength(26).add(t)}
+    if(fast||still){cam.position.copy(p);orbit.target.copy(t);orbit.update()}else fly={p,t,k:0}};
+  for(const n in views){const b=document.createElement('button');b.textContent=n;b.onclick=()=>go(n);$('views').append(b)}
+  orbit.addEventListener('start',()=>fly=null);
+  const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
+  size();go('Whole scene',true);const ro=new ResizeObserver(size);ro.observe(stage);
+
+  const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('tent-scene.glb',e=>{msg.textContent=`Loading the 3D scene… ${(e.loaded/1048576).toFixed(1)} MB`});
+  let tris=0;const mats=new Set(),helpers=[];
+  gltf.scene.traverse(o=>{if(!o.isMesh)return;
+    o.castShadow=o.receiveShadow=true;o.frustumCulled=!o.isSkinnedMesh;
+    tris+=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3;mats.add(o.material)});
+  scene.add(gltf.scene);
+  const ball=new THREE.SphereGeometry(.026,10,8),dot=new THREE.MeshBasicMaterial({color:0xFFC24D,depthTest:false,transparent:true});
+  const roots=new Set();gltf.scene.traverse(o=>{if(o.isBone&&!o.parent.isBone)roots.add(o.parent)});
+  for(const r of roots){if(/rope/i.test(r.name))continue;const h=new THREE.SkeletonHelper(r);h.material.depthTest=false;h.material.linewidth=2;h.renderOrder=9;h.visible=false;
+    const c=new THREE.Color(0x1238B0);if(h.setColors)h.setColors(c,c);scene.add(h);helpers.push(h);
+    for(const b of h.bones){const j=new THREE.Mesh(ball,dot);j.renderOrder=10;j.visible=false;b.add(j);helpers.push(j)}}
+  $('stats').textContent=`${Math.round(tris).toLocaleString('en')} triangles, ${mats.size} materials, ${gltf.animations.length} animation clips (man, camel, rope)`;
+  const mixer=new THREE.AnimationMixer(gltf.scene),len=Math.max(...gltf.animations.map(a=>a.duration));
+  gltf.animations.forEach(a=>mixer.clipAction(a).play());
+  let t=0,on=!still,rate=1,last=performance.now();
+  const label=()=>$('play').textContent=on?'Pause':'Play',set=v=>{t=v;mixer.setTime(Math.min(t,len-.001));$('time').value=t;$('clock').textContent=`${t.toFixed(1)} / ${len.toFixed(1)} s`};
+  $('time').max=len;$('play').disabled=false;label();set(0);msg.remove();window.ready=true;
+  $('play').onclick=()=>{on=!on;label()};
+  $('time').oninput=e=>{on=false;label();set(+e.target.value)};
+  const toggle=(id,f)=>$(id).onclick=e=>{const v=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',v);f(v)};
+  toggle('slow',v=>rate=v?.5:1);toggle('wire',v=>mats.forEach(m=>m.wireframe=v));
+  toggle('bones',v=>{helpers.forEach(h=>h.visible=v);mats.forEach(m=>{m.transparent=v&&/thobe|skin|fur|shemagh/i.test(m.name);m.opacity=m.transparent?.55:1;m.needsUpdate=true})});
+  if(stage.requestFullscreen)$('full').onclick=()=>(document.fullscreenElement?document.exitFullscreen():stage.requestFullscreen()).catch(()=>{});else $('full').remove();
+  window.viewer={set:v=>{on=false;label();set(v)},go:n=>go(n,true),draw:()=>renderer.render(scene,cam),stop:()=>renderer.setAnimationLoop(null)};
+  renderer.setAnimationLoop(now=>{const d=Math.min(.1,(now-last)/1000);last=now;
+    if(on)set((t+d*rate)%len);
+    if(fly){fly.k=Math.min(1,fly.k+d/.9);const e=1-Math.exp(-7*d);cam.position.lerp(fly.p,e);orbit.target.lerp(fly.t,e);if(fly.k===1)fly=null}
+    orbit.update();renderer.render(scene,cam)});
+}catch(e){console.error(e);if(msg.isConnected)msg.textContent='The 3D scene could not load. Reload the page, or try a browser with WebGL 2.'}
+</script>
+</body>
+</html>
