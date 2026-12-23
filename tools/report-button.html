@@ -16,7 +16,8 @@
   var fab = document.getElementById('rp-fab'); if (!fab) return;
   var REPO = 'https://github.com/raalghamdi8/IT280/issues/new';
   var m = document.title.match(/Week\s+(\d+)/i);
-  var page = m ? 'W' + m[1] : 'Home';
+  var demo = location.pathname.match(/\/(ai-[\w-]+)\//);
+  var page = m ? 'W' + m[1] : (demo ? 'Demo ' + demo[1] : 'Home');
   function visible(el){ return !!(el && el.offsetParent !== null && el.getClientRects().length); }
   function clean(t){ return (t || '').replace(/\s+/g, ' ').trim(); }
   function current(){
@@ -24,7 +25,7 @@
     var secs = Array.prototype.filter.call(document.querySelectorAll('section[id]'), visible);
     secs.forEach(function(s){ if (s.getBoundingClientRect().top <= line) best = s; });
     if (!best) best = secs[0];
-    if (!best) return { label: 'Page', id: '' };
+    if (!best) return { label: clean(document.title) || 'Page', id: '' };
     var id = best.id, label;
     var eb = best.querySelector('.eyebrow'), h2 = best.querySelector('h2');
     var head = clean(h2 && h2.textContent);
@@ -48,7 +49,7 @@
   function build(){
     var c = current();
     var base = /github\.io$/.test(location.hostname) ? location.href.split('#')[0]
-      : 'https://raalghamdi8.github.io/IT280/' + (m ? 'week' + ('0' + m[1]).slice(-2) + '/' : '');
+      : 'https://raalghamdi8.github.io/IT280/' + (m ? 'week' + ('0' + m[1]).slice(-2) + '/' : (demo ? demo[1] + '/' : ''));
     var url = base + (c.id ? '#' + c.id : '');
     var q = '?template=report.yml'
       + '&title=' + encodeURIComponent('[' + page + ' · ' + c.label + '] ')
