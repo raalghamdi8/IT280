@@ -539,7 +539,9 @@ syncAll();
   }
   function build(){
     var c = current();
-    var url = location.href.split('#')[0] + (c.id ? '#' + c.id : '');
+    var base = /github\.io$/.test(location.hostname) ? location.href.split('#')[0]
+      : 'https://raalghamdi8.github.io/IT280/' + (m ? 'week' + ('0' + m[1]).slice(-2) + '/' : '');
+    var url = base + (c.id ? '#' + c.id : '');
     var q = '?template=report.yml'
       + '&title=' + encodeURIComponent('[' + page + ' · ' + c.label + '] ')
       + '&where=' + encodeURIComponent(page + ' · ' + c.label + ' — ' + url);
