@@ -491,5 +491,64 @@ try { if (localStorage.getItem('it280-ar') === '1') btns.forEach(b => set(b, tru
 syncAll();
 })();
 </script>
+<!-- it280-report-button: floating "report a problem" link to GitHub Issues (added 24 Dec 2026) -->
+<style id="it280-report-css">
+.rp-fab{position:fixed;right:20px;bottom:20px;z-index:40;display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:var(--surface,#fff);color:var(--ink,#13213A);border:1px solid var(--line,#DCE2EA);box-shadow:var(--shadow,0 6px 20px rgba(19,33,58,.18));font:600 14px/1 var(--f-body,system-ui,sans-serif);text-decoration:none;cursor:pointer}
+.rp-fab:hover,.rp-fab:focus-visible{border-color:var(--blue,#2D5BC9);color:var(--blue-text,#2A51B0);outline:none}
+.rp-fab svg{width:18px;height:18px;flex:none}
+.rp-fab .rp-ar{font-family:var(--f-ar,"IBM Plex Sans Arabic",Tahoma,sans-serif)}
+@media (max-width:640px){.rp-fab{right:14px;bottom:14px;padding:12px;width:48px;height:48px;justify-content:center}.rp-fab .rp-txt{display:none}}
+@media print{.rp-fab{display:none}}
+</style>
+<a class="rp-fab" id="rp-fab" href="https://github.com/raalghamdi8/IT280/issues/new?template=report.yml" target="_blank" rel="noopener" title="Report a problem in the part you are reading (opens GitHub; the report is public)" aria-label="Report a problem in the part you are reading (opens GitHub in a new tab)">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>
+<span class="rp-txt"><span class="rp-ar" lang="ar">بلّغ عن مشكلة</span> · Report</span>
+</a>
+<script>
+(function(){
+  var fab = document.getElementById('rp-fab'); if (!fab) return;
+  var REPO = 'https://github.com/raalghamdi8/IT280/issues/new';
+  var m = document.title.match(/Week\s+(\d+)/i);
+  var page = m ? 'W' + m[1] : 'Home';
+  function visible(el){ return !!(el && el.offsetParent !== null && el.getClientRects().length); }
+  function clean(t){ return (t || '').replace(/\s+/g, ' ').trim(); }
+  function current(){
+    var line = 140, best = null;
+    var secs = Array.prototype.filter.call(document.querySelectorAll('section[id]'), visible);
+    secs.forEach(function(s){ if (s.getBoundingClientRect().top <= line) best = s; });
+    if (!best) best = secs[0];
+    if (!best) return { label: 'Page', id: '' };
+    var id = best.id, label;
+    var eb = best.querySelector('.eyebrow'), h2 = best.querySelector('h2');
+    var head = clean(h2 && h2.textContent);
+    var num = eb && clean(eb.textContent).match(/^(\d\d)\s*·/);
+    if (id === 'lab' || /^lab/i.test(id)) {
+      label = 'Lab';
+      Array.prototype.forEach.call(best.querySelectorAll('.part'), function(p){
+        if (p.getBoundingClientRect().top <= line) {
+          var h3 = clean((p.querySelector('h3') || {}).textContent);
+          var pm = h3.match(/^Part\s+([A-Z])\s*·\s*(.*)$/);
+          label = pm ? 'Lab ' + pm[1] + ' · ' + pm[2] : 'Lab';
+        }
+      });
+    } else if (num) label = num[1] + ' ' + head;
+    else if (id === 'check') label = 'Quiz';
+    else if (id === 'glossary' || id === 'sources') label = 'Glossary';
+    else if (id === 'top') label = 'Intro';
+    else label = head || id;
+    return { label: label, id: id };
+  }
+  function build(){
+    var c = current();
+    var url = location.href.split('#')[0] + (c.id ? '#' + c.id : '');
+    var q = '?template=report.yml'
+      + '&title=' + encodeURIComponent('[' + page + ' · ' + c.label + '] ')
+      + '&where=' + encodeURIComponent(page + ' · ' + c.label + ' — ' + url);
+    fab.href = REPO + q;
+  }
+  ['mouseenter','focus','touchstart','click'].forEach(function(ev){ fab.addEventListener(ev, build, { passive: true }); });
+})();
+</script>
+<!-- /it280-report-button -->
 </body>
 </html>

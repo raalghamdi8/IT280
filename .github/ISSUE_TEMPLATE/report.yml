@@ -1,0 +1,39 @@
+name: "Report a problem · بلّغ عن مشكلة"
+description: "Found a mistake, a broken step or link, or have a suggestion for an IT280 page? Report it here."
+title: "[Week ?] "
+labels: ["student-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This report is public.** Do not write your student ID, grades or any personal details. For anything private (grades, absence, personal matters) use Blackboard or email instead.
+        **البلاغ علني.** لا تكتب رقمك الجامعي أو درجاتك أو أي بيانات شخصية. للأمور الخاصة استخدم Blackboard أو البريد.
+  - type: input
+    id: where
+    attributes:
+      label: "Where · المكان"
+      description: "Filled in automatically when you use the button on the page. Edit it if it is not the right part."
+      placeholder: "W11 · Lab C · Edit the thoub texture"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: "Type of problem · نوع المشكلة"
+      options:
+        - "Lab step does not work · خطوة في المعمل لا تعمل"
+        - "Scientific or calculation error · خطأ علمي أو حسابي"
+        - "English wording or Arabic translation · صياغة إنجليزية أو ترجمة عربية"
+        - "Broken link, image or demo · رابط أو صورة أو عرض لا يعمل"
+        - "Quiz question or answer is wrong · سؤال أو إجابة في الاختبار خاطئة"
+        - "Suggestion · اقتراح"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: "What happened? · ماذا حدث؟"
+      description: "Say what you expected and what you saw. Paste a screenshot here if it helps."
+      placeholder: "Step C2: Krita opens the texture in grey, not colour."
+    validations:
+      required: true
