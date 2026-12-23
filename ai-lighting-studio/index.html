@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>AI-made lighting studio</title>
-<meta name="claude:search" content="An interactive 3D lighting studio. Students move key, fill and rim lights around a brass Arabic coffee pot, change their strength, and compare hard and soft shadows. IT 280 Computer Graphics and Multimedia example made with AI, with a find-the-faults activity.">
+<meta name="claude:search" content="An interactive 3D lighting studio in four steps. Students compare point, sun and spot lights, add ambient, diffuse and specular terms with live numbers, change roughness and metalness, and set up three-point lighting on an Arabic coffee pot. IT 280 Computer Graphics and Multimedia example made with AI, with a find-the-faults activity.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;600&family=Manrope:wght@400;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#F4F6F8,#0E1726);--card:light-dark(#FFF,#18243A);--ink:light-dark(#13213A,#E9EEF6);--soft:light-dark(#4A5872,#B4C0D4);--blue:light-dark(#2D5BC9,#9DB9FF);--on:light-dark(#FFF,#0E1726);--line:light-dark(#D5DCE6,#33425C)}
@@ -27,7 +27,7 @@ label{font-size:15px;font-weight:600;display:block}label.tick{display:flex;gap:9
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.bar>span{font-size:14px;color:var(--soft)}
 .panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-top:16px}
 .card{background:var(--card);border-radius:22px;padding:20px}.card p:last-child{margin:0}
-section{padding:34px 0 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+section{padding:34px 0 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
 details{background:var(--card);border-radius:16px;padding:0 18px;margin-top:10px}summary{cursor:pointer;font-weight:600;padding:14px 0}details p{padding-bottom:6px}
 [lang=ar]{font-family:"IBM Plex Sans Arabic",Manrope,sans-serif}
 @media(max-width:600px){.stage{height:46vh;min-height:300px}}
@@ -36,29 +36,54 @@ details{background:var(--card);border-radius:16px;padding:0 18px;margin-top:10px
 </head>
 <body>
 <header><a href="../">IT 280 course home</a> · <a href="../week12/#setup">Week 12, Lighting</a>
-<h1>Light a dallah like a photographer</h1><p>Drag the three lights on the plan, change their strength, and see what each one does to the shape.</p></header>
+<h1>One dallah, four lessons in light</h1><p>Four steps on one dallah: choose a light source, add up the light terms, change the material, then light it like a photographer.</p></header>
 <main>
 <style>
-#plan{width:100%;max-width:300px;display:block;margin:auto;touch-action:none}#plan .lamp{cursor:grab}#plan text{font:600 11px Manrope,sans-serif;fill:var(--ink)}
+#steps{margin:0 0 14px}#plan{width:100%;max-width:300px;display:block;margin:auto;touch-action:none}#plan .lamp{cursor:grab}#plan text{font:600 11px Manrope,sans-serif;fill:var(--ink)}
 .sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-inline-end:7px}
+.sum{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;font-variant-numeric:tabular-nums;margin:0}.sum dt{color:var(--soft)}.sum dd{margin:0;text-align:right;font-weight:700}.sum .t{border-top:1px solid var(--line);padding-top:6px;color:var(--ink);font-weight:700}
+.say{font-size:17px;margin:14px 0 0}
 </style>
+<div class="bar" id="steps" role="group" aria-label="Steps"><button data-s="source">1. Light source</button><button data-s="terms">2. Light terms</button><button data-s="material">3. Material</button><button data-s="three-point">4. Three-point lighting</button></div>
 <div class="stage" id="stage"><div class="msg" id="msg" role="status">Setting up the studio…</div><div class="badge">AI-generated example</div></div>
+<p class="say" id="say" role="status"></p>
+
+<div class="panel" data-p="source">
+<div class="card"><h3>Type of light</h3><div class="bar" style="margin:0" id="types"><button data-t="point">Point</button><button data-t="sun">Sun</button><button data-t="spot">Spot</button></div>
+<div id="cone" style="margin-top:12px"><label>Cone size <output id="spao"></output><input type="range" id="spa" min="15" max="90" step="1" value="50"></label><label>Edge softness <output id="spbo"></output><input type="range" id="spb" min="0" max="1" step="0.05" value="0.3"></label></div></div>
+<div class="card"><h3>Position</h3><label>Distance from the pot <output id="sdo"></output><input type="range" id="sd" min="1.5" max="5" step="0.1" value="2.5"></label><label>Around the pot <output id="sao"></output><input type="range" id="sa" min="-180" max="180" step="5" value="-50"></label><label>Height angle <output id="seo"></output><input type="range" id="se" min="10" max="85" step="5" value="40"></label></div>
+<div class="card"><h3>Brightness at the pot</h3><dl class="sum"><dt>Compared with 2.5 m</dt><dd id="fall"></dd></dl><p class="soft" style="margin-top:10px" id="fallt"></p></div>
+</div>
+
+<div class="panel" data-p="terms">
+<div class="card"><h3>Add up the terms</h3><label class="tick"><input type="checkbox" id="ta" checked>Ambient</label><label class="tick"><input type="checkbox" id="td" checked>Diffuse (Lambert)</label><label class="tick"><input type="checkbox" id="ts" checked>Specular (Blinn–Phong)</label>
+<label>Ambient strength <output id="kao"></output><input type="range" id="ka" min="0" max="0.5" step="0.01" value="0.12"></label><label>Shininess <output id="sho"></output><input type="range" id="sh" min="0" max="8" step="1" value="5"></label></div>
+<div class="card"><h3>Move the light</h3><label>Around the pot <output id="tao"></output><input type="range" id="tla" min="-180" max="180" step="5" value="-45"></label><label>Height angle <output id="teo"></output><input type="range" id="tle" min="-10" max="90" step="5" value="35"></label><p class="soft" style="margin-top:10px">Now drag the picture to walk around the pot. The diffuse light stays where it is. The highlight moves with you.</p></div>
+<div class="card"><h3>At the marked point</h3><dl class="sum" id="calc"></dl><p class="soft" style="margin-top:10px">Tap the pot to choose another point. The surface colour is grey, 0.50, and the light is white, 1.00.</p></div>
+</div>
+
+<div class="panel" data-p="material">
+<div class="card"><h3>Start from</h3><div class="bar" style="margin:0" id="mats"></div></div>
+<div class="card"><h3>Change the surface</h3><label>Roughness <output id="mro"></output><input type="range" id="mr" min="0.05" max="1" step="0.05"></label><label>Metalness <output id="mmo"></output><input type="range" id="mm" min="0" max="1" step="0.05"></label><label>Base colour<input type="color" id="mc" style="display:block;width:100%;height:44px;border:1px solid var(--line);border-radius:12px;background:none;padding:4px"></label></div>
+<div class="card"><h3>What the light is doing</h3><p id="mt"></p></div>
+</div>
+
+<div data-p="three-point">
 <div class="bar" id="presets"><span>Setup</span></div>
 <div class="panel">
 <div class="card"><h3>Plan, seen from above</h3><svg id="plan" viewBox="-150 -140 300 290" role="group" aria-label="Lighting plan. Drag the lamps, or focus one and use the arrow keys."></svg></div>
 <div class="card" id="lights"></div>
-<div class="card"><h3>Subject and shadows</h3>
-<div class="bar" style="margin:0 0 10px"><button id="clay" aria-pressed="true">Clay</button><button id="brass" aria-pressed="false">Brass</button></div>
+<div class="card"><h3>Shadows and room</h3>
 <label class="tick"><input type="checkbox" id="shadow" checked>Cast shadows</label>
 <label class="tick"><input type="checkbox" id="soft" checked>Soft shadow edges</label>
 <label class="tick"><input type="checkbox" id="warm" checked>Warm key, cool fill</label>
 <label style="margin-top:6px">Light from the room <output id="envo"></output><input type="range" id="env" min="0" max="1" step="0.05" value="0.15"></label>
-<p class="soft" style="margin-top:10px" id="ratio" role="status"></p></div>
-</div>
-<section><h2>Try this</h2><div class="grid"><div class="card"><h3>One light at a time</h3><p>Choose <b>Key only</b>, then <b>Fill only</b>, then <b>Rim only</b>. Which one describes the shape, and which one only draws the outline?</p></div><div class="card"><h3>Find the ratio</h3><p>Fill is often a third to a half of the key. Set the ratio to 2 : 1, then 8 : 1. Which looks friendly, and which looks dramatic?</p></div><div class="card"><h3>Clay or brass</h3><p>Switch the material. Clay shows shading. Brass mostly shows reflections and highlights, so the same lights look very different.</p></div></div></section>
-<section><h2>Find the faults</h2><p>AI output can look finished and still be wrong or incomplete. Write down three problems before you open the notes.</p><details><summary>The soft shadow</summary><p>It is equally blurred everywhere. A real soft shadow is sharp where the pot touches the floor and gets softer further away.</p></details><details><summary>The coffee cups in the brass</summary><p>Look for the cups reflected in the pot. They are missing, because the brass reflects a stored picture of a simple room, not the objects beside it.</p></details><details><summary>Bounced light</summary><p>A real floor would throw some light back up onto the pot. Here no light bounces between objects: there is no global illumination.</p></details><details><summary>The dallah itself</summary><p>It is built from a few smooth curves. Real dallahs have engraving, joints and small dents, and their shape differs from region to region.</p></details></section>
-<section><h2>How it was made</h2><div class="card"><p>Claude (Anthropic), an AI assistant, proposed this example and wrote all of it as code. The pot and cups are shapes calculated in the page: there are no downloaded models. The three.js library draws them in real time on your own GPU.</p></div></section>
-<section style="padding-bottom:48px"><details><summary lang="ar" dir="rtl">الشرح بالعربية</summary><div lang="ar" dir="rtl"><p>استوديو إضاءة تفاعلي: حرّك الضوء الرئيسي (key) وضوء التعبئة (fill) وضوء الحافة (rim) على المخطط، وغيّر شدة كل منها، ولاحظ أثره في شكل الدلّة وظلها.</p><p>ابدأ بكل ضوء وحده، ثم جرّب نسبة 2 إلى 1 ونسبة 8 إلى 1 بين الضوء الرئيسي وضوء التعبئة. ثم بدّل الخامة من الصلصال (Clay) إلى النحاس (Brass).</p><p>هذا المثال من إنتاج الذكاء الاصطناعي (Claude). اكتب ثلاثة عيوب تلاحظها قبل فتح قسم Find the faults. النص الإنجليزي هو المرجع.</p></div></details></section>
+<p class="soft" style="margin-top:10px" id="ratio" role="status"></p><p class="soft">The pot keeps the material you chose in step 3.</p></div>
+</div></div>
+<section><h2>Try this</h2><div class="grid"><div class="card"><h3>Bulb or sun?</h3><p>In step 1, compare the cup shadows for <b>Point</b> and <b>Sun</b>. Then move each light from 2.5 m to 5 m. Which one fades, and by how much?</p></div><div class="card"><h3>Predict, then check</h3><p>In step 2, turn on only <b>Diffuse</b> and tap a point facing the light. Guess N · L before you read it. Then drag to walk around the pot: does the number change?</p></div><div class="card"><h3>Same light, new surface</h3><p>In step 3, set roughness to 0.5 and move metalness from 0 to 1. Where does the base colour go?</p></div><div class="card"><h3>Find the ratio</h3><p>In step 4, make the fill half of the key, then an eighth. Which looks friendly, and which looks dramatic?</p></div></div></section>
+<section><h2>Find the faults</h2><p>AI output can look finished and still be wrong or incomplete. Write down three problems before you open the notes.</p><details><summary>No shadows in step 2</summary><p>The ambient, diffuse and specular formula only knows the surface, the light and the viewer. It cannot tell that the pot blocks the light, so the floor has no shadow.</p></details><details><summary>Too much light in step 2</summary><p>Tap the centre of the highlight. The three terms can add up to more than 1, so the pot sends back more light than it received. Physically based materials, as in step 3, are designed to avoid this.</p></details><details><summary>The soft shadow in step 4</summary><p>It is equally blurred everywhere. A real soft shadow is sharp where the pot touches the floor and gets softer further away.</p></details><details><summary>The missing cups</summary><p>Choose Polished brass and look for the cups reflected in the pot. They are missing, because the brass reflects a stored picture of a simple room, not the objects beside it.</p></details><details><summary>Bounced light</summary><p>A real floor would throw some light back up onto the pot. Here no light bounces between objects: there is no global illumination.</p></details></section>
+<section><h2>How it was made</h2><div class="card"><p>Claude (Anthropic), an AI assistant, proposed this example and wrote all of it as code. The course instructor then asked for the light sources, light terms and materials to be added, because the first version covered only three-point lighting. The pot and cups are shapes calculated in the page: there are no downloaded models. The three.js library draws them in real time on your own GPU.</p></div></section>
+<section style="padding-bottom:48px"><details><summary lang="ar" dir="rtl">الشرح بالعربية</summary><div lang="ar" dir="rtl"><p>أربع خطوات على دلّة واحدة: شكلها لا يتغيّر، والذي يتغيّر هو الضوء ثم الخامة.</p><p><b>1. مصدر الضوء:</b> قارن بين الضوء النقطي (point) والشمس (sun) والضوء الموجّه (spot)، ولاحظ اتجاه الظلال والخفوت مع المسافة.</p><p><b>2. حدود الإضاءة:</b> شغّل الضوء المحيطي (ambient) والانعكاس المنتشر (diffuse, Lambert) والانعكاس المرآوي (specular, Blinn–Phong) كلًّا على حدة، واقرأ القيم عند النقطة المحددة. هذه أجزاء من نموذج الانعكاس، وليست أنواعًا من المصابيح.</p><p><b>3. الخامة:</b> غيّر الخشونة (roughness) والمعدنية (metalness) ولاحظ اللمعان والانعكاس.</p><p><b>4. الإضاءة ثلاثية النقاط:</b> رتّب الضوء الرئيسي (key) والضوء المالئ (fill) والضوء الخلفي (rim).</p><p>هذا المثال من إنتاج الذكاء الاصطناعي (Claude). اكتب ثلاثة عيوب تلاحظها قبل فتح قسم Find the faults. النص الإنجليزي هو المرجع.</p></div></details></section>
 </main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 <script>addEventListener('error',e=>{const m=document.getElementById('msg');if(m&&!window.ready)m.textContent='This example could not load. Check your connection and reload the page.'},true)</script>
@@ -66,20 +91,21 @@ details{background:var(--card);border-radius:16px;padding:0 18px;margin-top:10px
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-const $=i=>document.getElementById(i),stage=$('stage');
+const $=i=>document.getElementById(i),stage=$('stage'),rad=d=>d*Math.PI/180;
+let step='source';
 try{
   const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
   R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;stage.prepend(R.domElement);
   const S=new THREE.Scene();S.background=new THREE.Color(0x1B2333);
   const pm=new THREE.PMREMGenerator(R);S.environment=pm.fromScene(new RoomEnvironment(),.04).texture;
   const cam=new THREE.PerspectiveCamera(32,1,.05,40),orbit=new OrbitControls(cam,R.domElement);
-  cam.position.set(0,1.75,5.4);orbit.target.set(0,.78,0);orbit.enableDamping=true;orbit.minDistance=2;orbit.maxDistance=9;orbit.maxPolarAngle=1.55;
+  orbit.target.set(0,.78,0);orbit.enableDamping=true;orbit.minDistance=2;orbit.maxDistance=11;orbit.maxPolarAngle=1.55;
 
   // Subject: a dallah made from profiles and swept tubes
   const metal=new THREE.MeshStandardMaterial({color:0xB9B4AC,roughness:.5,metalness:0,side:THREE.DoubleSide});
   const cup=new THREE.MeshStandardMaterial({color:0xF3EFE6,roughness:.28,side:THREE.DoubleSide}),gold=new THREE.MeshStandardMaterial({color:0xB98A3C,roughness:.35,metalness:.6});
   const wall=new THREE.MeshStandardMaterial({color:0x59616E,roughness:.95,side:THREE.DoubleSide});wall.envMapIntensity=.6;
-  const add=(g,m,p)=>{const o=new THREE.Mesh(g,m);o.castShadow=o.receiveShadow=true;if(p)o.position.set(...p);S.add(o);return o};
+  const pot=[],cups=[];const add=(g,m,p)=>{const o=new THREE.Mesh(g,m);o.castShadow=o.receiveShadow=true;if(p)o.position.set(...p);S.add(o);if(m===metal)pot.push(o);if(m===cup||m===gold)cups.push(o);return o};
   const lathe=(pts,n=96)=>{const c=new THREE.SplineCurve(pts.map(([x,y])=>new THREE.Vector2(x,y)));return new THREE.LatheGeometry(c.getPoints(120),n)};
   add(lathe([[0,.02],[.40,.02],[.43,.05],[.40,.12],[.47,.25],[.52,.42],[.47,.62],[.33,.80],[.235,.94],[.215,1.04],[.25,1.14],[.29,1.20]]),metal);
   add(lathe([[.30,1.19],[.315,1.215],[.29,1.25],[.19,1.33],[.10,1.44],[.055,1.52],[.04,1.56]]),metal);
@@ -94,9 +120,65 @@ try{
   add(sweep([[-.25,1.12],[-.46,1.20],[-.64,1.10],[-.70,.86],[-.63,.58],[-.44,.38]],t=>[.030+.014*Math.sin(t*Math.PI),.022+.012*Math.sin(t*Math.PI)]),metal);
   for(const [x,z] of [[.86,.62],[1.12,.22]]){add(lathe([[0,.012],[.075,.012],[.085,.03],[.10,.10],[.135,.20],[.128,.20],[.095,.11],[.07,.04],[0,.035]],48),cup,[x,0,z]);add(new THREE.TorusGeometry(.132,.006,8,48).rotateX(Math.PI/2),gold,[x,.2,z])}
   // curved studio backdrop
-  {const g=new THREE.PlaneGeometry(16,1,1,60),p=g.attributes.position,L=[7,3.5,5];for(let i=0;i<p.count;i++){const s=(p.getY(i)+.5)*(L[0]+L[1]+L[2]),r=3.5/(Math.PI/2);let y,z;if(s<L[0]){z=4.5-s;y=0}else if(s<L[0]+L[1]){const a=(s-L[0])/r;z=4.5-L[0]-r*Math.sin(a);y=r*(1-Math.cos(a))}else{z=4.5-L[0]-r;y=r+s-L[0]-L[1]}p.setXYZ(i,p.getX(i),y,z)}g.computeVertexNormals();const o=add(g,wall);o.castShadow=false}
+  let floor;{const g=new THREE.PlaneGeometry(16,1,1,60),p=g.attributes.position,L=[7,3.5,5];for(let i=0;i<p.count;i++){const s=(p.getY(i)+.5)*(L[0]+L[1]+L[2]),r=3.5/(Math.PI/2);let y,z;if(s<L[0]){z=4.5-s;y=0}else if(s<L[0]+L[1]){const a=(s-L[0])/r;z=4.5-L[0]-r*Math.sin(a);y=r*(1-Math.cos(a))}else{z=4.5-L[0]-r;y=r+s-L[0]-L[1]}p.setXYZ(i,p.getX(i),y,z)}g.computeVertexNormals();const o=add(g,wall);o.castShadow=false;floor=o}
+  // a row of cups for step 1: their shadows show whether the light rays are parallel
+  const row=new THREE.Group();for(let i=0;i<5;i++)for(const c of cups.slice(0,2)){const m=new THREE.Mesh(c.geometry,c.material);m.position.set(-1.2+i*.6,c.position.y,1.15);m.castShadow=m.receiveShadow=true;row.add(m)}S.add(row);
 
-  // Lights. a: angle from the camera direction (degrees, + is right), d: distance, h: height
+  // ---- step 1: one light, three types ----
+  const AIM=new THREE.Vector3(0,.7,0),E0=3,D0=2.5;
+  const aim=(a,e)=>new THREE.Vector3(Math.sin(rad(a))*Math.cos(rad(e)),Math.sin(rad(e)),Math.cos(rad(a))*Math.cos(rad(e)));
+  const one={point:new THREE.PointLight(0xffffff,1,0,2),sun:new THREE.DirectionalLight(0xffffff,E0),spot:new THREE.SpotLight(0xffffff,1,0,.5,.3,2)};
+  for(const k in one){const l=one[k];l.castShadow=true;l.shadow.mapSize.set(k==='point'?1024:2048,k==='point'?1024:2048);l.shadow.bias=k==='point'?-.0015:-.0006;l.shadow.normalBias=.015;l.shadow.radius=2;S.add(l);if(l.target){l.target.position.copy(AIM);S.add(l.target)}}
+  Object.assign(one.point.shadow.camera,{near:.1,far:14});
+  Object.assign(one.sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:.5,far:20});
+  const bulb=new THREE.Mesh(new THREE.SphereGeometry(.09,20,14),new THREE.MeshBasicMaterial({color:0xFFE9B8,toneMapped:false})),rays=new THREE.Group();S.add(bulb,rays);
+  for(const x of[-.5,0,.5])rays.add(new THREE.ArrowHelper(new THREE.Vector3(0,-1,0),new THREE.Vector3(x,0,0),.8,0xFFD98A,.2,.12));
+  let type='point';
+  const SAY={point:'A point light shines in every direction from one place, like a bare bulb. Look at the row of cups: the shadows spread apart.',sun:'A sun light has a direction but no position. Every ray is parallel, so all the cup shadows point the same way.',spot:'A spotlight is a point light limited to a cone. Outside the cone there is no light at all.'};
+  const source=()=>{const d=+$('sd').value,dir=aim(+$('sa').value,+$('se').value),p=dir.clone().multiplyScalar(d).add(AIM);
+    for(const k in one)one[k].visible=step==='source'&&k===type;
+    one.point.position.copy(p);one.spot.position.copy(p);one.point.intensity=one.spot.intensity=E0*D0*D0;one.sun.position.copy(dir).multiplyScalar(8).add(AIM);
+    one.spot.angle=rad(+$('spa').value/2);one.spot.penumbra=+$('spb').value;
+    bulb.visible=step==='source'&&type!=='sun';bulb.position.copy(p);rays.visible=step==='source'&&type==='sun';rays.position.copy(dir).multiplyScalar(2.3).add(AIM);rays.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
+    for(const b of $('types').children)b.setAttribute('aria-pressed',b.dataset.t===type);$('cone').hidden=type!=='spot';
+    $('sdo').textContent=d.toFixed(1)+' m';$('sao').textContent=$('sa').value+'°';$('seo').textContent=$('se').value+'°';$('spao').textContent=$('spa').value+'°';$('spbo').textContent=(+$('spb').value).toFixed(2);
+    $('fall').textContent=type==='sun'?'100%':Math.round((D0/d)**2*100)+'%';
+    $('fallt').textContent=type==='sun'?'Move the distance slider: nothing changes. The sun does not fade with distance.':`Inverse square: (2.5 ÷ ${d.toFixed(1)})² = ${((D0/d)**2).toFixed(2)}. Twice as far gives a quarter of the light.`;
+    if(step==='source')$('say').textContent=SAY[type]};
+  for(const b of $('types').children)b.onclick=()=>{type=b.dataset.t;source()};
+  for(const i of['sd','sa','se','spa','spb'])$(i).oninput=source;
+
+  // ---- step 2: ambient + diffuse + specular, exactly as in the Week 12 formula ----
+  const KD=.5,U={L:{value:new THREE.Vector3()},ka:{value:.12},n:{value:32},on:{value:new THREE.Vector3(1,1,1)}};
+  const phong=(spec,kd)=>new THREE.ShaderMaterial({side:THREE.DoubleSide,toneMapped:false,uniforms:{...U,ks:{value:spec},kd:{value:kd}},
+    vertexShader:'varying vec3 vN,vP;void main(){vN=mat3(modelMatrix)*normal;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+    fragmentShader:'varying vec3 vN,vP;uniform vec3 L,on;uniform float ka,n,ks,kd;void main(){vec3 V=normalize(cameraPosition-vP),N=normalize(vN);if(dot(N,V)<0.)N=-N;vec3 H=normalize(L+V);float a=ka*kd,d=max(dot(N,L),0.)*kd,s=ks*pow(max(dot(N,H),0.),n)*step(0.,dot(N,L));gl_FragColor=vec4(vec3(on.x*a+on.y*d+on.z*s),1.);\n#include <colorspace_fragment>\n}'});
+  const pMat=phong(1,KD),fMat=phong(0,.22);
+  const mark=new THREE.Mesh(new THREE.SphereGeometry(.03,16,12),new THREE.MeshBasicMaterial({color:0xE2A04A,toneMapped:false}));S.add(mark);
+  let hit=null;const ray=new THREE.Raycaster();
+  const pick=(x,y)=>{ray.setFromCamera(new THREE.Vector2(x,y),cam);const h=ray.intersectObjects(pot)[0];if(!h)return;hit={p:h.point.clone(),n:h.normal?h.normal.clone().normalize():h.face.normal.clone()};mark.position.copy(hit.p);calc()};
+  const calc=()=>{if(!hit||step!=='terms')return;const V=cam.position.clone().sub(hit.p).normalize(),N=hit.n.clone();if(N.dot(V)<0)N.negate();const L=U.L.value,H=L.clone().add(V).normalize(),nl=Math.max(0,N.dot(L)),nh=Math.max(0,N.dot(H)),n=U.n.value,f=x=>x.toFixed(2);
+    const a=$('ta').checked?U.ka.value*KD:0,d=$('td').checked?nl*KD:0,s=$('ts').checked&&N.dot(L)>0?nh**n:0,t=a+d+s;
+    $('calc').innerHTML=[['N · L',f(nl)],['N · H',f(nh)],[`Ambient: ${f(U.ka.value)} × 0.50`,f(a)],[`Diffuse: ${f(nl)} × 0.50`,f(d)],[`Specular: ${f(nh)} to the power ${n}`,f(s)]].map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')+`<dt class="t">Sum${t>1?' (shown as 1.00, white)':''}</dt><dd class="t">${f(t)}</dd>`};
+  const terms=()=>{U.L.value.copy(aim(+$('tla').value,+$('tle').value));U.ka.value=+$('ka').value;U.n.value=2**+$('sh').value;const c=['ta','td','ts'].map(i=>$(i).checked);U.on.value.set(...c.map(Number));
+    $('kao').textContent=(+$('ka').value).toFixed(2);$('sho').textContent=U.n.value;$('tao').textContent=$('tla').value+'°';$('teo').textContent=$('tle').value+'°';mark.visible=step==='terms';calc();
+    if(step==='terms')$('say').textContent={'000':'With no terms, nothing is lit.','100':'Ambient only: the same light everywhere, so the pot is a flat shape with no form.','010':'Diffuse only: a matte pot. Brightness depends on the angle between the surface and the light, not on where you stand.','001':'Specular only: just the highlight. Walk around the pot and it slides across the surface, because it depends on where you stand.','110':'Ambient and diffuse: a matte pot whose dark side is no longer black.','101':'Ambient and specular: a flat shape with a highlight. Without diffuse there is no roundness.','011':'Diffuse and specular: the form is clear, but the dark side is completely black.','111':'All three terms added together. These are parts of one reflection model, not three kinds of lamp.'}[c.map(Number).join('')]};
+  for(const i of['ta','td','ts','ka','sh','tla','tle'])$(i).oninput=terms;
+  orbit.addEventListener('change',()=>calc());
+  let down=null;R.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+  R.domElement.addEventListener('pointerup',e=>{if(step!=='terms'||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const b=R.domElement.getBoundingClientRect();pick((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2)});
+
+  // ---- step 3: material ----
+  const MATS={Clay:['#B9B4AC',.9,0],'Glossy plastic':['#B3261E',.2,0],'Glazed ceramic':['#EDE6D6',.1,0],'Polished brass':['#D9A441',.15,1],'Worn brass':['#B08A45',.5,1]};
+  const material=()=>{const r=+$('mr').value,m=+$('mm').value;metal.color.set($('mc').value);metal.roughness=r;metal.metalness=m;$('mro').textContent=r.toFixed(2);$('mmo').textContent=m.toFixed(2);
+    const a=m>.7?'It behaves as a metal: almost no diffuse light, and the highlights and reflections take the colour of the metal.':m<.3?'It behaves as a non-metal: diffuse light carries the base colour, and the highlight stays close to white.':'Halfway between metal and non-metal. Real surfaces are nearly always one or the other, so use 0 or 1.';
+    $('mt').textContent=a+' '+(r<.3?'Low roughness makes the highlights small and sharp.':r>.65?'High roughness spreads the highlight until it almost disappears.':'Medium roughness gives broad, soft highlights.');
+    for(const b of $('mats').children){const q=MATS[b.textContent];b.setAttribute('aria-pressed',q[0].toLowerCase()===$('mc').value.toLowerCase()&&q[1]===r&&q[2]===m)}
+    if(step==='material')$('say').textContent='The lights stay fixed here. Only the surface changes. Compare Glossy plastic with Polished brass, then with Worn brass.'};
+  for(const n in MATS){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{[$('mc').value,$('mr').value,$('mm').value]=MATS[n];material()};$('mats').append(b)}
+  for(const i of['mc','mr','mm'])$(i).oninput=material;[$('mc').value,$('mr').value,$('mm').value]=MATS.Clay;
+
+  // ---- step 4: three-point lighting. a: angle from the camera (degrees, + is right), d: distance, h: height ----
   const D={key:{n:'Key',c:'#E2A04A',a:-45,d:3.4,h:3,p:100,warm:0xFFD9A8,max:200},fill:{n:'Fill',c:'#4C86F0',a:50,d:3.6,h:1.7,p:40,warm:0xB4CEFF,max:200},rim:{n:'Rim',c:'#2FA37C',a:148,d:3,h:2.3,p:220,warm:0xFFFFFF,max:400}};
   for(const k in D){const l=D[k];l.on=true;l.o=new THREE.SpotLight(0xffffff,1,0,.62,.6,2);l.o.target.position.set(.1,.7,0);l.o.castShadow=true;l.o.shadow.mapSize.set(2048,2048);l.o.shadow.bias=-.0006;l.o.shadow.normalBias=.015;l.o.shadow.camera.near=.8;l.o.shadow.camera.far=12;S.add(l.o,l.o.target)}
   const NS='http://www.w3.org/2000/svg',plan=$('plan'),el=(t,a,p=plan)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.append(e);return e};
@@ -109,10 +191,10 @@ try{
     l.g.onkeydown=e=>{const s={ArrowLeft:-5,ArrowRight:5}[e.key],u={ArrowUp:-.2,ArrowDown:.2}[e.key];if(s)l.a=(l.a+s+540)%360-180;else if(u)l.d=Math.min(4.2,Math.max(1.8,l.d+u));else return;e.preventDefault();sync()}}
   $('lights').innerHTML='<h3>Lights</h3>'+Object.entries(D).map(([k,l])=>`<label class="tick"><input type="checkbox" id="on-${k}" checked><span><i class="sw" style="background:${l.c}"></i>${l.n}</span></label><label class="soft">Strength <output id="po-${k}"></output><input type="range" id="p-${k}" min="0" max="${l.max}" step="5" aria-label="${l.n} strength"></label><label class="soft">Height <output id="ho-${k}"></output><input type="range" id="h-${k}" min="0.3" max="4.5" step="0.1" aria-label="${l.n} height"></label>`).join('');
   const sync=()=>{for(const k in D){const l=D[k],a=l.a*Math.PI/180,x=Math.sin(a)*l.d,z=Math.cos(a)*l.d;
-      l.o.position.set(x,l.h,z);l.o.visible=l.on;l.o.intensity=l.p*.5;l.o.color.set($('warm').checked?l.warm:0xffffff);l.o.castShadow=$('shadow').checked;l.o.shadow.radius=$('soft').checked?9:1;l.o.shadow.blurSamples=16;
+      l.o.position.set(x,l.h,z);l.o.visible=l.on&&(step==='three-point'||step==='material');l.o.intensity=l.p*.5;l.o.color.set($('warm').checked?l.warm:0xffffff);l.o.castShadow=$('shadow').checked;l.o.shadow.radius=$('soft').checked?9:1;l.o.shadow.blurSamples=16;
       l.g.setAttribute('transform',`translate(${x*K} ${z*K})`);l.g.setAttribute('opacity',l.on?1:.35);const n=Math.atan2(-x,-z),q=s=>`${x*K+Math.sin(n+s)*l.d*K} ${z*K+Math.cos(n+s)*l.d*K}`;l.beam.setAttribute('d',`M${x*K} ${z*K}L${q(-.16)}L${q(.16)}Z`);l.beam.style.display=l.on?'':'none';
       $('on-'+k).checked=l.on;$('p-'+k).value=l.p;$('h-'+k).value=l.h;$('po-'+k).textContent=l.p+'%';$('ho-'+k).textContent=l.h.toFixed(1)+' m'}
-    S.environmentIntensity=+$('env').value;$('envo').textContent=Math.round($('env').value*100)+'%';
+    if(step==='three-point')S.environmentIntensity=+$('env').value;$('envo').textContent=Math.round($('env').value*100)+'%';
     const e=l=>l.on?l.p/(l.d*l.d+(l.h-.7)**2):0,k=e(D.key),f=e(D.fill);
     $('ratio').textContent=k&&f?`Key to fill at the pot: about ${(k/f).toFixed(1)} : 1. Moving a lamp closer also makes it stronger.`:'Turn on the key and the fill to see their ratio.'};
   const start={key:{a:-45,d:3.4,h:3,p:100},fill:{a:50,d:3.6,h:1.7,p:40},rim:{a:148,d:3,h:2.3,p:220}};
@@ -120,11 +202,18 @@ try{
   for(const n in P){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{for(const k in D){Object.assign(D[k],start[k],{on:P[n][k]!==0},P[n][k]||{})}$('env').value=/only/.test(n)?.03:.15;sync()};$('presets').append(b)}
   for(const k in D){$('on-'+k).onchange=e=>{D[k].on=e.target.checked;sync()};$('p-'+k).oninput=e=>{D[k].p=+e.target.value;sync()};$('h-'+k).oninput=e=>{D[k].h=+e.target.value;sync()}}
   for(const i of ['env','shadow','soft','warm'])$(i).oninput=sync;
-  const mat=b=>{metal.color.set(b?0xD9A441:0xB9B4AC);metal.metalness=b?1:0;metal.roughness=b?.24:.5;metal.envMapIntensity=b?3:1;$('brass').setAttribute('aria-pressed',b);$('clay').setAttribute('aria-pressed',!b)};
-  $('clay').onclick=()=>mat(false);$('brass').onclick=()=>mat(true);
-  const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<1.1?42:32;cam.updateProjectionMatrix()};size();const ro=new ResizeObserver(size);ro.observe(stage);
-  sync();$('msg').remove();window.ready=true;
-  window.viewer={draw(){orbit.update();R.render(S,cam)},stop(){R.setAnimationLoop(null)},el:R.domElement};
+  // ---- moving between steps ----
+  const VIEW={source:[0,2.9,7.6],terms:[0,1.75,5.4],material:[0,1.75,5.4],'three-point':[0,1.75,5.4]};
+  const go=(s,push)=>{step=s;for(const b of $('steps').children){b.setAttribute('aria-pressed',b.dataset.s===s)}document.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==s);
+    const t=s==='terms';for(const o of pot)o.material=t?pMat:metal;floor.material=t?fMat:wall;for(const c of cups)c.visible=s==='material'||s==='three-point';row.visible=s==='source';
+    S.environmentIntensity={source:.06,terms:0,material:.35}[s]??+$('env').value;cam.position.set(...VIEW[s]);orbit.target.set(0,s==='source'?.6:.78,0);orbit.update();cam.updateMatrixWorld();
+    source();terms();material();sync();if(s==='three-point')$('say').textContent='Now put it all together. Three spotlights, each with its own job: the key shows the form, the fill softens the dark side, the rim draws the edge.';
+    if(t&&!hit)pick(-.06,-.12);if(push)try{history.replaceState(null,'','#'+s)}catch{}};
+  for(const b of $('steps').children)b.onclick=()=>go(b.dataset.s,true);
+  addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEW[h]&&h!==step)go(h)});
+  const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<1.1?44:32;cam.updateProjectionMatrix()};size();const ro=new ResizeObserver(size);ro.observe(stage);
+  go(VIEW[location.hash.slice(1)]?location.hash.slice(1):'source');$('msg').remove();window.ready=true;
+  window.viewer={draw(){orbit.update();R.render(S,cam)},stop(){R.setAnimationLoop(null)},el:R.domElement,go,mark,cam};
   R.setAnimationLoop(()=>viewer.draw());
 }catch(e){console.error(e);if($('msg'))$('msg').textContent='The 3D studio could not start. Try a browser with WebGL 2.'}
 </script>
