@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>AI-made matrix character</title>
+<meta name="claude:search" content="An interactive transformation matrix demonstration. Students walk a box character with the arrow keys and see the translation, rotation and body matrices change, swap the multiplication order, and disconnect child parts from their parent. Includes a Python OpenGL program. IT 280 Computer Graphics and Multimedia example made with AI, with a find-the-faults activity.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;600&family=Manrope:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F4F6F8,#0E1726);--card:light-dark(#FFF,#18243A);--ink:light-dark(#13213A,#E9EEF6);--soft:light-dark(#4A5872,#B4C0D4);--blue:light-dark(#2D5BC9,#9DB9FF);--on:light-dark(#FFF,#0E1726);--line:light-dark(#D5DCE6,#33425C)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Manrope,system-ui,sans-serif;overflow-x:clip}
+main,header{max-width:1160px;margin:auto;padding:0 16px}header{padding-top:22px;padding-bottom:16px}
+h1,h2{font-family:"Bricolage Grotesque",Manrope,sans-serif;line-height:1.1;margin:0}h1{font-size:clamp(28px,5vw,42px);margin-top:10px}h2{font-size:26px;margin-bottom:12px}h3{margin:0 0 6px;font-size:18px}
+p{max-width:68ch;margin:0 0 12px}a{color:var(--blue)}header a{font-weight:600}header p,.soft{color:var(--soft)}header p{margin-top:8px}
+button,select{font:600 15px Manrope,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}select{font-size:16px;width:100%}
+button[aria-pressed=true],.main{background:var(--blue);border-color:var(--blue);color:var(--on)}
+:focus-visible{outline:3px solid #E2A04A;outline-offset:2px}
+input[type=range]{accent-color:var(--blue);width:100%;height:36px;margin:0;display:block}input[type=checkbox]{accent-color:var(--blue);width:20px;height:20px;flex:none}
+label{font-size:15px;font-weight:600;display:block}label.tick{display:flex;gap:9px;align-items:center;min-height:40px}label output{float:right;color:var(--soft);font-variant-numeric:tabular-nums}
+.stage{position:relative;height:min(62vh,580px);min-height:340px;border-radius:22px;overflow:hidden;background:#13213A}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.msg{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#FFF;font-weight:600;padding:20px}
+.badge{position:absolute;left:12px;top:12px;background:#13213A;color:#FFF;font-size:13px;font-weight:600;padding:5px 11px;border-radius:9px;pointer-events:none;z-index:5}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.bar>span{font-size:14px;color:var(--soft)}
+.panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-top:16px}
+.card{background:var(--card);border-radius:22px;padding:20px}.card p:last-child{margin:0}
+section{padding:34px 0 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
+details{background:var(--card);border-radius:16px;padding:0 18px;margin-top:10px}summary{cursor:pointer;font-weight:600;padding:14px 0}details p{padding-bottom:6px}
+[lang=ar]{font-family:"IBM Plex Sans Arabic",Manrope,sans-serif}
+@media(max-width:600px){.stage{height:46vh;min-height:300px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><a href="../">IT 280 course home</a> · <a href="../week09/#code">Week 9, Transformations</a>
+<h1>Walk him, and watch the matrix</h1><p>A key changes a number, the number goes into a matrix, and the matrix moves the picture. Use the arrow keys or the buttons.</p></header>
+<main>
+<style>
+.pad{position:absolute;right:14px;bottom:14px;display:grid;grid-template-columns:repeat(3,48px);gap:6px;z-index:4}.pad button{height:48px;padding:0;font-size:20px;background:#13213Acc;color:#FFF;border-color:#FFFFFF66;touch-action:none;user-select:none;-webkit-user-select:none}
+.eq{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:16px}.mx{background:var(--card);border-radius:16px;padding:12px 14px}.mx h3{font-size:15px;margin:0 0 6px}.mx table{border-collapse:collapse;border-left:2px solid var(--ink);border-right:2px solid var(--ink);border-radius:6px;font-variant-numeric:tabular-nums}
+.mx td{width:56px;text-align:right;padding:3px 7px;font-size:15px}.mx td.r{color:var(--blue);font-weight:700}.mx td.t{background:#E2A04A;color:#13213A;font-weight:700}.op{font-size:26px;font-weight:700}
+pre{background:#13213A;color:#EAF0FA;border-radius:16px;padding:16px;overflow-x:auto;font:14px/1.6 "JetBrains Mono",Consolas,monospace;margin:0}pre b{color:#FFD08A;font-weight:400}
+@media(max-width:600px){.mx{width:100%}.mx td{width:25%}.mx table{width:100%}.op{width:100%;text-align:center;line-height:1}}
+</style>
+<div class="stage" id="stage"><div class="msg" id="msg" role="status">Building the character…</div><div class="badge">AI-generated example</div>
+<div class="pad" id="pad"><span></span><button data-k="up" aria-label="Walk forwards">▲</button><span></span><button data-k="left" aria-label="Turn left">◀</button><button data-k="down" aria-label="Walk backwards">▼</button><button data-k="right" aria-label="Turn right">▶</button></div></div>
+<div class="bar"><span>Order</span><button id="tr" aria-pressed="true">T · R</button><button id="rt" aria-pressed="false">R · T</button><span>Arms and legs</span><button id="con" aria-pressed="true">Connected</button><button id="dis" aria-pressed="false">Not connected</button><button id="reset">Back to the start</button></div>
+<div class="eq" id="eq" aria-label="The matrices, updated as the character moves"></div>
+<p id="why" style="margin-top:14px" role="status"></p>
+<section><h2>The same thing in Python and OpenGL</h2>
+<p>This is the heart of the program. The rest is the cube and the shaders you wrote in Lab 10.</p>
+<pre><b># keys change numbers</b>
+if down(glfw.KEY_LEFT):  s.angle += 2.0 * dt
+s.pos += forward * (1.5 * step * dt)
+
+<b># numbers become matrices</b>
+T = glm.translate(ONE, s.pos)
+R = glm.rotate(ONE, s.angle, Y)
+body = T * R
+
+<b># child = parent * local: the arm follows the body</b>
+arm = (body * glm.translate(ONE, joint) * glm.rotate(ONE, swing, X)
+            * glm.translate(ONE, glm.vec3(0, -size.y / 2, 0)) * glm.scale(ONE, size))</pre>
+<div class="card" style="margin-top:16px"><h3>Run it on your computer</h3><p>1. <a href="character.py" download>Download character.py</a>. It needs the four Lab 10 packages: glfw, PyOpenGL, PyGLM and numpy.</p><p>2. In the VS Code terminal, type <code>python character.py</code>.</p><p>3. Walk with the arrow keys. Press <b>1</b> to swap the order, <b>2</b> to disconnect the limbs, and <b>M</b> to print the matrix.</p></div></section>
+<section><h2>Try this</h2><div class="grid"><div class="card"><h3>Find him in the matrix</h3><p>Walk to a corner. Which three numbers tell you where he is standing?</p></div><div class="card"><h3>Quarter turn</h3><p>Turn him about 90°. Which numbers in R are close to 1 or −1, and which are close to 0? Compare them with cos 90° and sin 90°.</p></div><div class="card"><h3>Swap the order</h3><p>Walk away from the red tile, choose <b>R · T</b>, and turn. Predict his path before you press the key.</p></div><div class="card"><h3>Cut the link</h3><p>Choose <b>Not connected</b> and walk. Which multiplication is missing from the arms and legs?</p></div></div></section>
+<section><h2>Find the faults</h2><p>AI output can look finished and still be wrong or incomplete. Write down three problems before you open the notes.</p><details><summary>He skates</summary><p>The step length does not match his speed, so his feet slide on the tiles. The Week 14 example shows how to fix this.</p></details><details><summary>His legs never bend</summary><p>Each leg is one cube with one joint. Knees need another level in the hierarchy: thigh, then shin.</p></details><details><summary>He stops abruptly</summary><p>When you release the key, his limbs jump straight back to standing. There is no cross-fade between walking and standing.</p></details><details><summary>Joined at the hip</summary><p>Nothing connects the cubes except their matrices. A real character has one mesh with vertex weights, so its joints bend without gaps.</p></details></section>
+<section><h2>How it was made</h2><div class="card"><p>Claude (Anthropic), an AI assistant, wrote both versions: this page, and the Python program for OpenGL 3.3. The Python program starts from the cube and shaders of Lab 10. The page uses the three.js library to draw, but it calculates every matrix itself, in the same order as the Python code.</p></div></section>
+<section style="padding-bottom:48px"><details><summary lang="ar" dir="rtl">الشرح بالعربية</summary><div lang="ar" dir="rtl"><p>الزر يغيّر رقمًا، والرقم يدخل في مصفوفة، والمصفوفة تحرّك الصورة. حرّك الشخصية بالأسهم وراقب مصفوفة الإزاحة (T) ومصفوفة الدوران (R) ومصفوفة الجسم وهي تتغيّر.</p><p>بدّل ترتيب الضرب بين T · R وR · T، ثم افصل اليدين والرجلين عن الجسم لترى معنى أن مصفوفة الابن تساوي مصفوفة الأب مضروبة في مصفوفته المحلية.</p><p>حمّل البرنامج character.py لتشغيله على جهازك باستخدام بايثون وOpenGL.</p><p>هذا المثال من إنتاج الذكاء الاصطناعي (Claude). اكتب ثلاثة عيوب تلاحظها قبل فتح قسم Find the faults. النص الإنجليزي هو المرجع.</p></div></details></section>
+</main>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script>addEventListener('error',e=>{const m=document.getElementById('msg');if(m&&!window.ready)m.textContent='This example could not load. Check your connection and reload the page.'},true)</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const $=i=>document.getElementById(i),stage=$('stage');
+try{
+  const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;stage.prepend(R.domElement);
+  const S=new THREE.Scene();S.background=new THREE.Color(0xA9C3E0);S.add(new THREE.HemisphereLight(0xffffff,0xC49A6C,2));const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(3,9,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8});S.add(sun);
+  const cam=new THREE.PerspectiveCamera(40,1,.1,100),orbit=new OrbitControls(cam,R.domElement);orbit.enableDamping=true;orbit.maxPolarAngle=1.5;orbit.minDistance=3;orbit.maxDistance=22;cam.position.set(3.6,4.4,8.2);orbit.target.set(0,.8,0);
+  const cube=new THREE.BoxGeometry(1,1,1),mat=c=>new THREE.MeshLambertMaterial({color:c});
+  const tile=new THREE.InstancedMesh(cube,new THREE.MeshLambertMaterial(),121),M4=THREE.Matrix4,V=(x,y,z)=>new THREE.Vector3(x,y,z);
+  {let n=0;for(let i=-5;i<6;i++)for(let j=-5;j<6;j++){tile.setMatrixAt(n,new M4().makeTranslation(i,-.03,j).multiply(new M4().makeScale(.96,.05,.96)));tile.setColorAt(n++,new THREE.Color(i||j?((i+j)%2?0xDDBB8A:0xD3AE7A):0xB3261E))}tile.receiveShadow=true;S.add(tile)}
+  // world axes at the origin
+  const ax=new THREE.AxesHelper(1.6);ax.position.y=.02;S.add(ax);
+  // eight parts, each one the same cube with its own matrix
+  const part=[0xF1F1EA,0xB97B55,0xB3261E,0x2A2020,0xF1F1EA,0xF1F1EA,0x3A2F2B,0x3A2F2B].map(c=>{const m=new THREE.Mesh(cube,mat(c));m.matrixAutoUpdate=false;m.castShadow=true;m.frustumCulled=false;S.add(m);return m});
+  const s={pos:V(0,0,0),angle:0,walk:0};let turnFirst=true,joined=true;
+  const mul=(...a)=>a.reduce((p,q)=>p.multiply(q),new M4()),Tm=v=>new M4().makeTranslation(v.x,v.y,v.z),Sm=v=>new M4().makeScale(v.x,v.y,v.z),Rx=a=>new M4().makeRotationX(a),Ry=a=>new M4().makeRotationY(a);
+  const limb=(p,j,w,z)=>mul(p,Tm(j),Rx(w),Tm(V(0,-z.y/2,0)),Sm(z));
+  const place=()=>{const T=Tm(s.pos),Q=Ry(s.angle),body=turnFirst?mul(T,Q):mul(Q,T),par=joined?body:new M4(),a=.6*Math.sin(s.walk),arm=V(.16,.62,.16),leg=V(.2,.8,.2),box=(p,z)=>mul(body,Tm(p),Sm(z));
+    [box(V(0,1.15,0),V(.5,.75,.28)),box(V(0,1.72,0),V(.3,.32,.3)),box(V(0,1.86,-.02),V(.36,.12,.36)),box(V(0,1.70,.17),V(.07,.07,.07)),limb(par,V(.34,1.5,0),a,arm),limb(par,V(-.34,1.5,0),-a,arm),limb(par,V(.13,.8,0),-a,leg),limb(par,V(-.13,.8,0),a,leg)].forEach((m,i)=>{part[i].matrix.copy(m);part[i].matrixWorldNeedsUpdate=true});
+    return{T,Q,body}};
+  // matrices on the page
+  const table=(id,t)=>`<div class="mx"><h3>${t}</h3><table id="${id}">${[0,1,2,3].map(()=>'<tr>'+[0,1,2,3].map(()=>'<td></td>').join('')+'</tr>').join('')}</table></div>`;
+  const layout=()=>{const a=table('mT','T: move'),b=table('mR','R: turn');$('eq').innerHTML=(turnFirst?a+'<span class="op">·</span>'+b:b+'<span class="op">·</span>'+a)+'<span class="op">=</span>'+table('mM','Body matrix')};
+  const fill=(id,m)=>{const e=m.elements,c=$(id).querySelectorAll('td');for(let r=0;r<4;r++)for(let k=0;k<4;k++){const x=c[r*4+k],v=e[k*4+r];x.textContent=(Math.abs(v)<.005?0:v).toFixed(2);x.className=r<3&&k===3&&id!=='mR'?'t':r<3&&k<3&&id!=='mT'?'r':''}};
+  const say=()=>{$('why').textContent=!joined?'The arms and legs no longer multiply by the body matrix. They still swing, but they stay at the world origin.':turnFirst?'T · R: he turns on the spot, then moves to his place. The last column of the body matrix is exactly where he stands.':'R · T: he moves first, and then everything turns around the red tile. The last column is no longer the position you asked for.'};
+  const held=new Set(),K={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right'};
+  addEventListener('keydown',e=>{const k=K[e.code];if(k){held.add(k);e.preventDefault()}});addEventListener('keyup',e=>held.delete(K[e.code]));addEventListener('blur',()=>held.clear());
+  for(const b of $('pad').querySelectorAll('button')){const k=b.dataset.k;b.onpointerdown=e=>{held.add(k);try{b.setPointerCapture(e.pointerId)}catch{}};b.onpointerup=b.onpointercancel=b.onlostpointercapture=b.onblur=b.onkeyup=()=>held.delete(k);b.oncontextmenu=e=>e.preventDefault();b.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){held.add(k);e.preventDefault()}}}
+  let shown='';const tick=dt=>{if(held.has('left'))s.angle+=2*dt;if(held.has('right'))s.angle-=2*dt;const st=held.has('up')-held.has('down');s.pos.x=Math.max(-5,Math.min(5,s.pos.x+Math.sin(s.angle)*1.5*st*dt));s.pos.z=Math.max(-5,Math.min(5,s.pos.z+Math.cos(s.angle)*1.5*st*dt));s.walk=st?s.walk+7*st*dt:0;
+    const m=place(),k=[s.pos.x,s.pos.z,s.angle,turnFirst].join();if(k!==shown){shown=k;fill('mT',m.T);fill('mR',m.Q);fill('mM',m.body)}};
+  const press=(a,b,v)=>{$(a).setAttribute('aria-pressed',v);$(b).setAttribute('aria-pressed',!v)};
+  const order=v=>{turnFirst=v;press('tr','rt',v);layout();shown='';say()},join=v=>{joined=v;press('con','dis',v);say()};
+  $('tr').onclick=()=>order(true);$('rt').onclick=()=>order(false);$('con').onclick=()=>join(true);$('dis').onclick=()=>join(false);$('reset').onclick=()=>{s.pos.set(0,0,0);s.angle=0;order(true);join(true)};
+  const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<1.1?54:40;cam.updateProjectionMatrix()};size();const ro=new ResizeObserver(size);ro.observe(stage);
+  s.pos.set(1.6,0,.8);s.angle=.6;order(true);tick(0);$('msg').remove();window.ready=true;let last=performance.now();
+  window.viewer={tick,held,s,draw(){orbit.update();R.render(S,cam)},stop(){R.setAnimationLoop(null)},el:R.domElement};
+  R.setAnimationLoop(n=>{tick(Math.min(.05,(n-last)/1000));last=n;viewer.draw()});
+}catch(e){console.error(e);if($('msg'))$('msg').textContent='The 3D view could not start. Try a browser with WebGL 2.'}
+</script>
+</body>
+</html>

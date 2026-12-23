@@ -57,7 +57,7 @@ details{background:var(--card);border-radius:16px;padding:0 18px;margin-top:10px
 </style>
 <section><h2>What to look for</h2><div class="grid">
 <div class="card"><h3>Meshes · <a href="../week08/#ai" style="color:var(--blue)">Week 8</a></h3><p>Turn on <b>Wireframe</b>. The roof is a regular grid. The camel is many simple shapes melted into one surface.</p></div>
-<div class="card"><h3>Hierarchy · <a href="../week09/#ai" style="color:var(--blue)">Week 9</a></h3><p>Turn on <b>Skeleton</b> and watch the man wave. The hand follows the forearm, and the forearm follows the upper arm.</p></div>
+<div class="card"><h3>Hierarchy · <a href="../week09/#hierarchy" style="color:var(--blue)">Week 9</a></h3><p>Turn on <b>Skeleton</b> and watch the man wave. The hand follows the forearm, and the forearm follows the upper arm.</p></div>
 <div class="card"><h3>Skeletal animation · <a href="../week14/#ai" style="color:var(--blue)">Week 14</a></h3><p>Play at <b>Half speed</b>. A planted foot stays in place while the body moves over it. Inverse kinematics finds the knee angle.</p></div>
 </div></section>
 
@@ -65,6 +65,7 @@ details{background:var(--card);border-radius:16px;padding:0 18px;margin-top:10px
 <details><summary>The man at the end of the animation</summary><p>He turns his chest and head towards us, but his hips and feet keep pointing forwards. A real person would step round.</p></details>
 <details><summary>The faces</summary><p>Nobody blinks and the man's mouth never moves. There are no face bones, so no expression is possible.</p></details>
 <details><summary>The surfaces</summary><p>The patterns are flat colours assigned to mesh faces, so their edges look like steps. There are no UV maps and no image textures.</p></details>
+<details><summary>The camel's mesh</summary><p>Turn on Wireframe and look closely at the camel. Its triangles run in every direction, because software melted simple shapes together and then removed triangles. Clean topology has loops of edges around the knees and neck, so they bend smoothly and are easy to edit.</p></details>
 <details><summary>The rope</summary><p>Its position was calculated in advance for each moment. If you edited the man's arm in Blender, the rope would not follow his hand.</p></details>
 </section>
 

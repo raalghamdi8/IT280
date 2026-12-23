@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>AI-made playable character</title>
-<meta name="claude:search" content="A small playable 3D scene. Students walk a character around a desert tent with arrow keys or touch buttons while a state machine diagram shows Idle, Walk and Wave, and they can cause and fix foot sliding. IT 280 Computer Graphics and Multimedia example made with AI, with a find-the-faults activity.">
+<meta name="claude:search" content="A small playable 3D scene. Students walk a character around a desert tent with arrow keys or touch buttons while a state machine diagram shows Idle, Walk and Wave, and they can show the skeleton and vertex weights, change the number of keyframes, and cause and fix foot sliding. IT 280 Computer Graphics and Multimedia example made with AI, with a find-the-faults activity.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;600&family=Manrope:wght@400;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#F4F6F8,#0E1726);--card:light-dark(#FFF,#18243A);--ink:light-dark(#13213A,#E9EEF6);--soft:light-dark(#4A5872,#B4C0D4);--blue:light-dark(#2D5BC9,#9DB9FF);--on:light-dark(#FFF,#0E1726);--line:light-dark(#D5DCE6,#33425C)}
@@ -27,7 +27,7 @@ label{font-size:15px;font-weight:600;display:block}label.tick{display:flex;gap:9
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.bar>span{font-size:14px;color:var(--soft)}
 .panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-top:16px}
 .card{background:var(--card);border-radius:22px;padding:20px}.card p:last-child{margin:0}
-section{padding:34px 0 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+section{padding:34px 0 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
 details{background:var(--card);border-radius:16px;padding:0 18px;margin-top:10px}summary{cursor:pointer;font-weight:600;padding:14px 0}details p{padding-bottom:6px}
 [lang=ar]{font-family:"IBM Plex Sans Arabic",Manrope,sans-serif}
 @media(max-width:600px){.stage{height:46vh;min-height:300px}}
@@ -36,7 +36,7 @@ details{background:var(--card);border-radius:16px;padding:0 18px;margin-top:10px
 </head>
 <body>
 <header><a href="../">IT 280 course home</a> · <a href="../week14/#unity">Week 14, Character animation</a>
-<h1>Walk the man, watch the state machine</h1><p>Move with the arrow keys, WASD or the buttons, and press Wave. The diagram shows which state is playing and why it changed.</p></header>
+<h1>Walk the man, watch the state machine</h1><p>Move him with the arrow keys, WASD or the buttons. See which state is playing, then look inside at the skeleton, the weights and the keyframes.</p></header>
 <main>
 <style>
 .pad{position:absolute;right:14px;bottom:14px;display:grid;grid-template-columns:repeat(3,48px);gap:6px;z-index:4}.pad button{height:48px;padding:0;font-size:20px;background:#13213Acc;color:#FFF;border-color:#FFFFFF66;touch-action:none;user-select:none;-webkit-user-select:none}.pad button:active{background:#2D5BC9}
@@ -46,6 +46,8 @@ details{background:var(--card);border-radius:16px;padding:0 18px;margin-top:10px
 #fsm path{fill:none;stroke:var(--soft);stroke-width:2}#fsm .hot{stroke:#E2A04A;stroke-width:5}
 #log{margin:8px 0 0;padding:0;list-style:none;font-size:14px;color:var(--soft);min-height:72px}
 .wide{grid-column:span 2}@media(max-width:700px){.wide{grid-column:auto}#fsm text{font-size:22px}#fsm .c{font-size:17px}}
+#tl{position:relative;height:46px;border-radius:10px;background:var(--bg);margin:10px 0 4px;overflow:hidden}#tl i{position:absolute;top:15px;width:12px;height:12px;margin-left:-6px;transform:rotate(45deg);background:var(--blue)}#tl i.d{width:2px;height:22px;top:12px;margin-left:-1px;transform:none}#tl b{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#E2A04A}
+.heat{height:12px;border-radius:6px;background:linear-gradient(90deg,#1B3FA6,#19A7A0,#F2D43D,#D8261C);margin:12px 0 2px}.ends{display:flex;justify-content:space-between;font-size:14px;color:var(--soft)}
 </style>
 <div class="stage" id="stage"><div class="msg" id="msg" role="status">Loading the character…</div><div class="badge">AI-generated example</div>
 <button id="wv">Wave</button><div class="pad" id="pad"><span></span><button data-k="up" aria-label="Walk away">▲</button><span></span><button data-k="left" aria-label="Walk left">◀</button><button data-k="down" aria-label="Walk towards you">▼</button><button data-k="right" aria-label="Walk right">▶</button></div></div>
@@ -60,12 +62,15 @@ details{background:var(--card);border-radius:16px;padding:0 18px;margin-top:10px
 <label class="tick"><input type="checkbox" id="match" checked>Match clip to speed</label><p class="soft" id="slide"></p></div>
 <div class="card"><label>Cross-fade <output id="cfo"></output><input type="range" id="cf" min="0" max="0.8" step="0.05" value="0.25"></label>
 <p class="soft">Time taken to blend from one clip to the next.</p></div>
+<div class="card"><h3>Inside the character</h3><div class="bar" style="margin:0 0 10px" id="looks"><button data-l="skin" aria-pressed="true">Finished</button><button data-l="bones" aria-pressed="false">Skeleton</button><button data-l="weights" aria-pressed="false">Weights</button></div>
+<div id="wbox" hidden><label>Bone<select id="bone"></select></label><div class="heat"></div><div class="ends"><span>0: ignores this bone</span><span>1: follows it fully</span></div></div><p class="soft" id="lookt" style="margin-top:8px"></p></div>
+<div class="card wide"><h3>Keyframes in the walk</h3><div class="bar" style="margin:0" id="keys"></div><div id="tl" role="img" aria-label="Timeline of the walk clip with its keyframes"></div><p class="soft" id="keyt"></p></div>
 <div class="card"><h3>Scene</h3><label class="tick"><input type="checkbox" id="prints" checked>Leave a mark where each foot lands</label><button id="reset">Back to the start</button></div>
 </div>
-<section><h2>Try this</h2><div class="grid"><div class="card"><h3>Follow a transition</h3><p>Start and stop walking. The controls only change <b>Speed</b>. The state machine decides which clip plays, as in Lab 14.</p></div><div class="card"><h3>Break the cross-fade</h3><p>Set the cross-fade to 0 and start walking. The pose jumps. Find the shortest time that still looks smooth.</p></div><div class="card"><h3>Make the feet slide</h3><p>Untick <b>Match clip to speed</b> and move at 2.5 m/s. The body now travels further than each step covers.</p></div></div></section>
+<section><h2>Try this</h2><div class="grid"><div class="card"><h3>Follow a transition</h3><p>Start and stop walking. The controls only change <b>Speed</b>. The state machine decides which clip plays, as in Lab 14.</p></div><div class="card"><h3>Break the cross-fade</h3><p>Set the cross-fade to 0 and start walking. The pose jumps. Find the shortest time that still looks smooth.</p></div><div class="card"><h3>Make the feet slide</h3><p>Untick <b>Match clip to speed</b> and move at 2.5 m/s. The body now travels further than each step covers.</p></div><div class="card"><h3>Look under the skin</h3><p>Show the <b>Skeleton</b>, then the <b>Weights</b> of one thigh, and walk. Where on the thobe do the two legs share the work?</p></div><div class="card"><h3>How few keys?</h3><p>Walk with 2, 4 and 8 key poses. What does the computer add between them, and what can it not invent?</p></div></div></section>
 <section><h2>Find the faults</h2><p>AI output can look finished and still be wrong or incomplete. Write down three problems before you open the notes.</p><details><summary>Walking to waving</summary><p>Press Wave while walking: nothing happens. The diagram has no arrow from Walk to Wave. Is that a fault or a design decision?</p></details><details><summary>Fast walking</summary><p>At 2.5 m/s he only walks with quicker steps. A person would lean and start to run. The controller has no Run state and no blend tree.</p></details><details><summary>Turning</summary><p>His feet do not step when he turns on the spot. The whole body rotates like an object on a plate.</p></details><details><summary>The tent and the camel</summary><p>He can walk through the tent poles, and the camel never reacts to him. Only the walls, the seats and the camel’s body block him.</p></details></section>
 <section><h2>How it was made</h2><div class="card"><p>Claude (Anthropic), an AI assistant, proposed this example, modelled and animated the man, camel and tent with a Python script for Blender, and wrote the page code. No motion capture and no Mixamo clips were used. The three.js library draws the scene in real time on your own GPU.</p></div></section>
-<section style="padding-bottom:48px"><details><summary lang="ar" dir="rtl">الشرح بالعربية</summary><div lang="ar" dir="rtl"><p>حرّك الرجل بالأسهم أو بالأزرار واضغط Wave للتلويح، وراقب مخطط آلة الحالات (state machine): أزرار التحكم تغيّر المعامل Speed فقط، وآلة الحالات هي التي تختار المقطع.</p><p>اجعل مدة المزج (cross-fade) صفرًا ولاحظ قفزة الوضعية، ثم ألغِ خيار Match clip to speed وزِد السرعة لترى انزلاق القدمين.</p><p>هذا المثال من إنتاج الذكاء الاصطناعي (Claude). اكتب ثلاثة عيوب تلاحظها قبل فتح قسم Find the faults. النص الإنجليزي هو المرجع.</p></div></details></section>
+<section style="padding-bottom:48px"><details><summary lang="ar" dir="rtl">الشرح بالعربية</summary><div lang="ar" dir="rtl"><p>حرّك الرجل بالأسهم أو بالأزرار واضغط Wave للتلويح، وراقب مخطط آلة الحالات (state machine): أزرار التحكم تغيّر المعامل Speed فقط، وآلة الحالات هي التي تختار المقطع.</p><p>اجعل مدة المزج (cross-fade) صفرًا ولاحظ قفزة الوضعية، ثم ألغِ خيار Match clip to speed وزِد السرعة لترى انزلاق القدمين.</p><p>أظهر الهيكل العظمي (Skeleton) ثم أوزان الرؤوس (Weights) لترى أي جزء من الشبكة يتبع كل عظمة، وقلّل عدد الوضعيات المفتاحية (keyframes) لترى ما يضيفه الحاسوب بينها بالاستيفاء.</p><p>هذا المثال من إنتاج الذكاء الاصطناعي (Claude). اكتب ثلاثة عيوب تلاحظها قبل فتح قسم Find the faults. النص الإنجليزي هو المرجع.</p></div></details></section>
 </main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 <script>addEventListener('error',e=>{const m=document.getElementById('msg');if(m&&!window.ready)m.textContent='This example could not load. Check your connection and reload the page.'},true)</script>
@@ -92,6 +97,12 @@ try{
   const src=man.animations[0],clip=(n,a,b)=>THREE.AnimationUtils.subclip(src,n,a,b,30);
   const STRIDE=1.12,W0=1.05,mix=new THREE.AnimationMixer(man.scene),act={Idle:mix.clipAction(clip('Idle',0,91)),Walk:mix.clipAction(clip('Walk',100,133)),Wave:mix.clipAction(clip('Wave',140,216))};
   act.Wave.setLoop(THREE.LoopOnce);act.Wave.clampWhenFinished=true;
+  // ---- keyframes: keep only n key poses of the walk and let the computer fill the rest ----
+  const full=act.Walk.getClip(),clips={0:full};let nk=0;
+  const sparse=n=>clips[n]??=new THREE.AnimationClip('Walk',full.duration,full.tracks.map(t=>{const f=t.createInterpolant(),tm=[],v=[];for(let i=0;i<=n;i++){const x=full.duration*i/n;tm.push(x);v.push(...f.evaluate(Math.min(x,t.times[t.times.length-1])))}return new t.constructor(t.name,tm,v)}));
+  const setKeys=n=>{nk=n;const o=act.Walk,c=mix.clipAction(sparse(n));if(c!==o){const run=o.isRunning(),w=o.getEffectiveWeight(),tm=o.time;o.stop();act.Walk=c;if(run||state==='Walk'){c.reset().play();c.time=tm;c.setEffectiveWeight(state==='Walk'?1:w)}}
+    for(const b of $('keys').children)b.setAttribute('aria-pressed',+b.dataset.n===n);const m=n||Math.round(full.duration*30);$('tl').innerHTML=Array.from({length:m+1},(_,i)=>`<i class="${n?'':'d'}" style="left:${2+96*i/m}%"></i>`).join('')+'<b id="ph"></b>';
+    $('keyt').textContent={2:'Two poses, left foot forward and right foot forward. The computer slides between them, so the feet barely leave the ground.',4:'Four poses: two steps and the moments between them. It already reads as a walk.',8:'Eight poses, about what an animator would set by hand for a walk cycle.',0:'A key on every frame, because a script calculated this walk. That is smooth, but very hard to edit by hand.'}[n]};
   const WALK=act.Walk.getClip().duration,natural=STRIDE/WALK;
   let state='Idle',speed=0,trigger=false,hot=null;act.Idle.play();
   const say=t=>{const li=document.createElement('li');li.textContent=t;$('log').prepend(li);while($('log').children.length>3)$('log').lastChild.remove()};
@@ -100,6 +111,27 @@ try{
   $('s-Idle').classList.add('on');say('Idle is the starting state');
   // the state machine: it reads parameters, the controls only set them
   const machine=()=>{if(state==='Idle'&&speed>.1)go('Walk','Speed > 0.1');else if(state==='Walk'&&speed<.1)go('Idle','Speed < 0.1');else if(state==='Wave'&&speed>.1)go('Walk','Speed > 0.1');else if(state==='Idle'&&trigger)go('Wave','Wave trigger');else if(state==='Wave'&&act.Wave.time>=act.Wave.getClip().duration-.02)go('Idle','clip ended');trigger=false};
+
+  for(const [n,t] of [[2,'2 poses'],[4,'4 poses'],[8,'8 poses'],[0,'Every frame']]){const b=document.createElement('button');b.dataset.n=n;b.textContent=t;b.onclick=()=>setKeys(n);$('keys').append(b)}
+
+  // ---- skeleton and vertex weights ----
+  const parts=[],NICE={hips:'Hips',chest:'Chest',head:'Head',armL:'Left upper arm',foreL:'Left forearm',handL:'Left hand',armR:'Right upper arm',foreR:'Right forearm',handR:'Right hand',thighL:'Left thigh',shinL:'Left shin',footL:'Left foot',thighR:'Right thigh',shinR:'Right shin',footR:'Right foot'};
+  man.scene.traverse(o=>{if(o.isSkinnedMesh)parts.push({o,m:o.material})});
+  for(const k in NICE)$('bone').add(new Option(NICE[k],k));$('bone').value='thighL';
+  const heat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),clear=new Map(parts.map(p=>{const c=p.m.clone();c.transparent=true;c.opacity=.35;c.depthWrite=false;return[p.m,c]}));
+  const RAMP=[0x1B3FA6,0x19A7A0,0xF2D43D,0xD8261C].map(c=>new THREE.Color(c)),ramp=(w,c)=>{const x=Math.min(2.999,Math.max(0,w)*3),i=Math.floor(x);return c.copy(RAMP[i]).lerp(RAMP[i+1],x-i)};
+  const weights=()=>{const n=$('bone').value,c=new THREE.Color();let any=0,mixed=0;for(const {o} of parts){const g=o.geometry,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,id=o.skeleton.bones.findIndex(b=>b.name===n),a=new Float32Array(si.count*3);
+      for(let v=0;v<si.count;v++){let w=0;for(let k=0;k<4;k++)if(si.getComponent(v,k)===id)w+=sw.getComponent(v,k);ramp(w,c).toArray(a,v*3);if(w>.02){any++;if(w<.98)mixed++}}g.setAttribute('color',new THREE.BufferAttribute(a,3))}
+    return[any,mixed]};
+  const skel=new THREE.Group();const joint=new THREE.SphereGeometry(.022,12,8),jm=new THREE.MeshBasicMaterial({color:0xFFC24D,depthTest:false,transparent:true}),bm=new THREE.MeshBasicMaterial({color:0x1238B0,depthTest:false,transparent:true}),stick=new THREE.CylinderGeometry(.009,.016,1,8),links=[];
+  man.scene.traverse(o=>{if(!o.isBone)return;const j=new THREE.Mesh(joint,jm);j.renderOrder=11;links.push({b:o,j});skel.add(j);if(o.parent.isBone){const s=new THREE.Mesh(stick,bm);s.renderOrder=10;links[links.length-1].s=s;skel.add(s)}});S.add(skel);skel.visible=false;
+  const P=new THREE.Vector3(),Q=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
+  const bonesNow=()=>{for(const l of links){l.b.getWorldPosition(P);l.j.position.copy(P);if(l.s){l.b.parent.getWorldPosition(Q);const d=P.clone().sub(Q),n=d.length();l.s.position.copy(P).add(Q).multiplyScalar(.5);l.s.scale.set(1,n,1);if(n>1e-5)l.s.quaternion.setFromUnitVectors(UP,d.divideScalar(n))}}};
+  let look='skin';const setLook=l=>{look=l;for(const b of $('looks').children)b.setAttribute('aria-pressed',b.dataset.l===l);$('wbox').hidden=l!=='weights';skel.visible=l!=='skin';
+    let t='The mesh that players see.';if(l==='bones')t=`${links.length} bones move the whole body. Each one is a child of the bone before it, so the thigh carries the shin and the foot.`;
+    if(l==='weights'){const [a,m]=weights();t=`${a.toLocaleString('en')} vertices follow this bone. ${m.toLocaleString('en')} of them share it with other bones, which is what makes the surface bend smoothly.`}
+    for(const p of parts)p.o.material=l==='skin'?p.m:l==='bones'?clear.get(p.m):heat;$('lookt').textContent=t};
+  for(const b of $('looks').children)b.onclick=()=>setLook(b.dataset.l);$('bone').onchange=()=>setLook('weights');
 
   // input
   const held=new Set(),K={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right'};
@@ -129,9 +161,10 @@ try{
     old.copy(hero.position);if(speed>.02){const x=Math.cos(hero.rotation.y)*speed*dt,z=-Math.sin(hero.rotation.y)*speed*dt,p=hero.position;if(free(p.x+x,p.z+z)){p.x+=x;p.z+=z}else if(free(p.x+x,p.z))p.x+=x;else if(free(p.x,p.z+z))p.z+=z;else if(!want)speed=0}
     machine();act.Walk.timeScale=$('match').checked?Math.max(.3,speed/natural):1;mix.update(dt);
     ct+=dt*cd;if(ct>10.8||ct<9.2){cd*=-1;ct=Math.min(10.8,Math.max(9.2,ct))}camel(ct);
-    man.scene.updateMatrixWorld(true);hero.updateMatrixWorld(true);steps(dt);
+    man.scene.updateMatrixWorld(true);hero.updateMatrixWorld(true);steps(dt);if(look!=='skin')bonesNow();{const ph=$('ph');ph.style.display=state==='Walk'?'':'none';ph.style.left=2+96*(act.Walk.time/WALK)+'%'}
     f.copy(hero.position).sub(old);cam.position.add(f);orbit.target.add(f);sun.position.set(hero.position.x*0-9,12,13);
     $('par').textContent=`Speed = ${speed.toFixed(1)}`};
+  setKeys(0);setLook('skin');
   $('msg').remove();window.ready=true;let last=performance.now();
   window.viewer={tick,held,hero,state:()=>state,draw(){orbit.update();R.render(S,cam)},stop(){R.setAnimationLoop(null)},el:R.domElement};
   R.setAnimationLoop(n=>{tick(Math.min(.05,(n-last)/1000));last=n;viewer.draw()});
