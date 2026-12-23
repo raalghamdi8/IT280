@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>AI-made UV mapping demo</title>
+<meta name="claude:search" content="An interactive UV mapping demonstration. Students unfold a woven rug or cushion into a flat texture, point at the model to see the matching place on the image, and compare good and stretched unwrapping. IT 280 Computer Graphics and Multimedia example made with AI, with a find-the-faults activity.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;600&family=Manrope:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F4F6F8,#0E1726);--card:light-dark(#FFF,#18243A);--ink:light-dark(#13213A,#E9EEF6);--soft:light-dark(#4A5872,#B4C0D4);--blue:light-dark(#2D5BC9,#9DB9FF);--on:light-dark(#FFF,#0E1726);--line:light-dark(#D5DCE6,#33425C)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Manrope,system-ui,sans-serif;overflow-x:clip}
+main,header{max-width:1160px;margin:auto;padding:0 16px}header{padding-top:22px;padding-bottom:16px}
+h1,h2{font-family:"Bricolage Grotesque",Manrope,sans-serif;line-height:1.1;margin:0}h1{font-size:clamp(28px,5vw,42px);margin-top:10px}h2{font-size:26px;margin-bottom:12px}h3{margin:0 0 6px;font-size:18px}
+p{max-width:68ch;margin:0 0 12px}a{color:var(--blue)}header a{font-weight:600}header p,.soft{color:var(--soft)}header p{margin-top:8px}
+button,select{font:600 15px Manrope,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}select{font-size:16px;width:100%}
+button[aria-pressed=true],.main{background:var(--blue);border-color:var(--blue);color:var(--on)}
+:focus-visible{outline:3px solid #E2A04A;outline-offset:2px}
+input[type=range]{accent-color:var(--blue);width:100%;height:36px;margin:0;display:block}input[type=checkbox]{accent-color:var(--blue);width:20px;height:20px;flex:none}
+label{font-size:15px;font-weight:600;display:block}label.tick{display:flex;gap:9px;align-items:center;min-height:40px}label output{float:right;color:var(--soft);font-variant-numeric:tabular-nums}
+.stage{position:relative;height:min(62vh,580px);min-height:340px;border-radius:22px;overflow:hidden;background:#13213A}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.msg{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#FFF;font-weight:600;padding:20px}
+.badge{position:absolute;left:12px;top:12px;background:#13213A;color:#FFF;font-size:13px;font-weight:600;padding:5px 11px;border-radius:9px;pointer-events:none;z-index:5}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.bar>span{font-size:14px;color:var(--soft)}
+.panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-top:16px}
+.card{background:var(--card);border-radius:22px;padding:20px}.card p:last-child{margin:0}
+section{padding:34px 0 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+details{background:var(--card);border-radius:16px;padding:0 18px;margin-top:10px}summary{cursor:pointer;font-weight:600;padding:14px 0}details p{padding-bottom:6px}
+[lang=ar]{font-family:"IBM Plex Sans Arabic",Manrope,sans-serif}
+@media(max-width:600px){.stage{height:46vh;min-height:300px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><a href="../">IT 280 course home</a> · <a href="../week11/#uv">Week 11, Textures</a>
+<h1>Unfold a cushion, find its pixels</h1><p>Touch the model and see the matching point on the image. Then slide it open to see how a 3D surface becomes a flat one.</p></header>
+<main>
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.two .stage{background:#DCE3EC}.two .msg{color:#13213A}
+#uvc{width:100%;display:block;border-radius:12px;touch-action:none;cursor:crosshair;aspect-ratio:1}
+@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}#uvc{max-width:340px;margin:auto}}
+</style>
+<div class="two">
+<div class="stage" id="stage"><div class="msg" id="msg" role="status">Weaving the rug…</div><div class="badge">AI-generated example</div></div>
+<div class="card"><h3>The image and its UV map</h3><canvas id="uvc" width="640" height="640" aria-label="The texture image with the model's UV layout drawn on top"></canvas><p id="read" class="soft" style="margin-top:10px" role="status">Point at the model or at this image.</p></div>
+</div>
+<div class="panel">
+<div class="card"><label>Unfold <output id="uo"></output><input type="range" id="unfold" min="0" max="1" step="0.01" value="0"></label>
+<label class="tick"><input type="checkbox" id="seams" checked>Show seams</label><label class="tick"><input type="checkbox" id="wire">Show UV grid on the model</label></div>
+<div class="card"><h3>Object and image</h3><div class="bar" style="margin:0 0 8px"><button id="cushion" aria-pressed="true">Cushion</button><button id="rug" aria-pressed="false">Hanging rug</button></div>
+<div class="bar" style="margin:0"><button id="sadu" aria-pressed="true">Woven pattern</button><button id="check" aria-pressed="false">Checker</button></div></div>
+<div class="card"><h3>Mapping</h3><div class="bar" style="margin:0 0 8px"><button id="good" aria-pressed="true">Even unwrap</button><button id="bad" aria-pressed="false">Stretched</button></div>
+<label>Tiling <output id="to"></output><input type="range" id="tile" min="1" max="4" step="0.5" value="1"></label>
+<label>Wrap mode<select id="wrap"><option value="r">Repeat</option><option value="c">Clamp to edge</option><option value="m">Mirrored repeat</option></select></label></div>
+</div>
+<section><h2>Try this</h2><div class="grid"><div class="card"><h3>Open the cushion</h3><p>Move <b>Unfold</b> slowly. The orange lines are seams: the places where the surface was cut so it could lie flat.</p></div><div class="card"><h3>Test the unwrap</h3><p>Choose the <b>Checker</b> image and the <b>Stretched</b> unwrap. Where do the squares become long strips? There are no seams now, so why is it still a bad unwrap?</p></div><div class="card"><h3>Repeat the pattern</h3><p>Raise <b>Tiling</b> to 3, then switch the wrap mode from Repeat to Clamp. What fills the space outside the image?</p></div></div></section>
+<section><h2>Find the faults</h2><p>AI output can look finished and still be wrong or incomplete. Write down three problems before you open the notes.</p><details><summary>The pattern at the seams</summary><p>Follow a stripe across an orange line. It stops or changes there, because the image was not designed around the seams. Across the other edges it carries on.</p></details><details><summary>The weaving</summary><p>Look closely: the threads are only drawn on the image. The surface is flat, with no normal map, so the light does not catch the wool.</p></details><details><summary>Is it really Sadu?</summary><p>The shapes are inspired by Al Sadu weaving, but an AI invented this arrangement. It is not copied from a real piece and no weaver checked it.</p></details><details><summary>The hanging rug</summary><p>It is a wave formula, not cloth. It does not fold over the bar or crease the way heavy wool does.</p></details></section>
+<section><h2>How it was made</h2><div class="card"><p>Claude (Anthropic), an AI assistant, proposed this example and wrote all of it as code, including the woven pattern, which the page draws itself. No photos or downloaded models were used. The three.js library draws it in real time on your own GPU.</p></div></section>
+<section style="padding-bottom:48px"><details><summary lang="ar" dir="rtl">الشرح بالعربية</summary><div lang="ar" dir="rtl"><p>أشر إلى أي نقطة على النموذج لترى النقطة المقابلة لها على الصورة، والعكس. ثم حرّك Unfold لترى كيف يُفرد السطح ثلاثي الأبعاد على خريطة UV، والخطوط البرتقالية هي خطوط القطع (seams).</p><p>اختر صورة المربعات (Checker) مع الفرد الممطوط (Stretched) ولاحظ أين تتحول المربعات إلى مستطيلات طويلة.</p><p>هذا المثال من إنتاج الذكاء الاصطناعي (Claude). اكتب ثلاثة عيوب تلاحظها قبل فتح قسم Find the faults. النص الإنجليزي هو المرجع.</p></div></details></section>
+</main>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script>addEventListener('error',e=>{const m=document.getElementById('msg');if(m&&!window.ready)m.textContent='This example could not load. Check your connection and reload the page.'},true)</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const $=i=>document.getElementById(i),stage=$('stage');
+try{
+  // ---- images, drawn in code ----
+  const N=1024,img=f=>{const c=document.createElement('canvas');c.width=c.height=N;f(c.getContext('2d'));return c};
+  const red='#A3201C',blk='#1B1513',crm='#EDE0C4',org='#D9822B';
+  const woven=img(x=>{
+    x.fillStyle=red;x.fillRect(0,0,N,N);
+    const band=(y,h,c)=>{x.fillStyle=c;x.fillRect(0,y,N,h)},tri=(y,h,w,c,up)=>{x.fillStyle=c;const st=8;for(let i=0;i<N/w;i++)for(let s=0;s<h/st;s++){const k=up?s/(h/st):1-s/(h/st),ww=Math.max(st,Math.round(w*k/st)*st);x.fillRect(i*w+(w-ww)/2,y+s*st,ww,st)}};
+    const dia=(y,h,w,c,d)=>{const st=8;x.fillStyle=c;for(let i=0;i<N/w;i++)for(let s=0;s<h/st;s++){const k=1-Math.abs(s/(h/st)*2-1)-d;if(k<=0)continue;const ww=Math.round(w*k/16)*16;x.fillRect(i*w+(w-ww)/2,y+s*st,ww,st)}};
+    const unit=y0=>{band(y0,20,blk);band(y0+20,14,crm);band(y0+34,14,blk);tri(y0+56,64,64,crm,true);band(y0+120,12,crm);band(y0+132,16,blk);band(y0+148,128,crm);dia(y0+148,128,128,blk,0);dia(y0+148,128,128,red,.28);dia(y0+148,128,128,crm,.62);band(y0+276,16,blk);band(y0+292,12,crm);tri(y0+304,64,64,crm,false);band(y0+376,14,blk);band(y0+390,14,crm);band(y0+404,20,blk);band(y0+440,16,org);for(let i=0;i<N/32;i++){x.fillStyle=i%2?crm:blk;x.fillRect(i*32,y0+468,32,24)}};
+    unit(0);unit(512);
+    for(let i=0;i<N;i+=4){x.fillStyle=`rgba(0,0,0,${i%8?.13:.03})`;x.fillRect(0,i,N,2)}for(let i=0;i<N;i+=8){x.fillStyle='rgba(255,255,255,.05)';x.fillRect(i,0,3,N)}
+  });
+  const checker=img(x=>{const s=N/16;for(let i=0;i<16;i++)for(let j=0;j<16;j++){x.fillStyle=(i+j)%2?'#F4F6F8':`hsl(${215+i*3} 55% ${34+j*2}%)`;x.fillRect(i*s,j*s,s,s)}x.fillStyle='#13213A';x.font='700 30px sans-serif';x.textAlign='center';for(let i=0;i<16;i++)for(let j=0;j<16;j++)if((i+j)%2)x.fillText('ABCDEFGHIJKLMNOP'[i]+(j+1),(i+.5)*s,(j+.66)*s)});
+
+  const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.toneMapping=THREE.NoToneMapping;stage.prepend(R.domElement);
+  const S=new THREE.Scene();S.background=new THREE.Color(0xDCE3EC);S.add(new THREE.HemisphereLight(0xffffff,0xA9B4C4,2));const sun=new THREE.DirectionalLight(0xffffff,1.7);sun.position.set(-2,4,5);S.add(sun);
+  const cam=new THREE.PerspectiveCamera(34,1,.05,50),orbit=new OrbitControls(cam,R.domElement);orbit.enableDamping=true;orbit.minDistance=2;orbit.maxDistance=10;
+  const tex=c=>{const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t},TX={sadu:tex(woven),check:tex(checker)};
+
+  // ---- models: patches of a grid, each with 3D points, UVs and an "even"/"stretched" layout ----
+  // patch: {n,m,p(s,t)->[x,y,z],good:[u0,v0,u1,v1],bad:(x,y,z)->[u,v]}
+  const HW=1,HH=.36,HD=1; // cushion half sizes before puffing
+  const puff=(x,y,z)=>{const a=Math.max(0,1-(x/HW)**4)*Math.max(0,1-(z/HD)**4);const v=new THREE.Vector3(x,y,z),q=.13,cx=Math.min(HW-q,Math.max(q-HW,x)),cy=Math.min(HH-q,Math.max(q-HH,y)),cz=Math.min(HD-q,Math.max(q-HD,z)),d=v.clone().sub(new THREE.Vector3(cx,cy,cz));if(d.length()>1e-6)d.setLength(q);v.set(cx,cy,cz).add(d);v.y+=Math.sign(y)*(Math.abs(y)>HH-.001?.20*a:.0);return[v.x,v.y,v.z]};
+  // cross-shaped box net: width 2HH+2HW+2HH , height 2HD+2HH+2HD+2HH ; even scale
+  const SC=1/(4*HD+4*HH+.12),W0=(1-(2*HW+4*HH)*SC)/2,V0=.012,uvR=(x,y,w,h)=>[W0+x*SC,V0+y*SC,W0+(x+w)*SC,V0+(y+h)*SC],h2=2*HH,w2=2*HW,d2=2*HD;
+  const planar=(x,y,z)=>[.5+x*.47/HW,.5-z*.47/HD];
+  const L=(a,b,t)=>a+(b-a)*t;
+  const box=[
+    {n:24,m:24,p:(s,t)=>puff(L(-HW,HW,s),HH,L(HD,-HD,t)),good:uvR(h2,h2+0,w2,d2)},                 // top
+    {n:24,m:10,p:(s,t)=>puff(L(-HW,HW,s),L(-HH,HH,t),HD),good:uvR(h2,0,w2,h2)},                   // front
+    {n:24,m:10,p:(s,t)=>puff(L(-HW,HW,s),L(HH,-HH,t),-HD),good:uvR(h2,h2+d2,w2,h2)},              // back
+    {n:24,m:24,p:(s,t)=>puff(L(-HW,HW,s),-HH,L(-HD,HD,t)),good:uvR(h2,2*h2+d2,w2,d2)},            // bottom
+    {n:10,m:24,p:(s,t)=>puff(-HW,L(-HH,HH,s),L(HD,-HD,t)),good:uvR(0,h2,h2,d2)},                  // left
+    {n:10,m:24,p:(s,t)=>puff(HW,L(HH,-HH,s),L(HD,-HD,t)),good:uvR(h2+w2,h2,h2,d2)}];              // right
+  const drape=(s,t)=>{const x=L(-1,1,s),y=L(-1,1,t),k=(1-t);return[x*(1-.06*k),y,.17*Math.sin(x*7.5)*(.25+.75*k)+.12*k*k]};
+  const cloth=[{n:80,m:50,p:drape,good:[.02,.02,.98,.98]}];
+  const build=(P,badf)=>{const pos=[],good=[],bad=[],ix=[],edge=[],part=[];let o=0;
+    for(const q of P){for(let j=0;j<=q.m;j++)for(let i=0;i<=q.n;i++){const s=i/q.n,t=j/q.m,p=q.p(s,t);pos.push(...p);part.push(P.indexOf(q));good.push(L(q.good[0],q.good[2],s),L(q.good[1],q.good[3],t));bad.push(...badf(...p,s,t));if(i<q.n&&j<q.m){const k=o+j*(q.n+1)+i;ix.push(k,k+1,k+q.n+1,k+1,k+q.n+2,k+q.n+1)}}
+      const at=(i,j)=>o+j*(q.n+1)+i;for(let i=0;i<q.n;i++)edge.push(at(i,0),at(i+1,0),at(i,q.m),at(i+1,q.m));for(let j=0;j<q.m;j++)edge.push(at(0,j),at(0,j+1),at(q.n,j),at(q.n,j+1));o+=(q.n+1)*(q.m+1)}
+    const grid=[];o=0;for(const q of P){const st=q.n>40?5:2;for(let j=0;j<=q.m;j+=st)for(let i=0;i<q.n;i++){const k=o+j*(q.n+1)+i;grid.push(k,k+1)}for(let i=0;i<=q.n;i+=st)for(let j=0;j<q.m;j++){const k=o+j*(q.n+1)+i;grid.push(k,k+q.n+1)}o+=(q.n+1)*(q.m+1)}
+    // an edge is a seam only where the two sides of it land in different places on the image (or it is the border of the cloth)
+    const seams=uv=>{const key=i=>[0,1,2].map(c=>Math.round(pos[i*3+c]*500)).join(),all=new Map(),pt=i=>[uv[i*2],uv[i*2+1]];
+      for(let i=0;i<edge.length;i+=2){let [a,b]=[edge[i],edge[i+1]];if(key(a)>key(b))[a,b]=[b,a];const k=key(a)+'|'+key(b);(all.get(k)||all.set(k,[]).get(k)).push([a,b])}
+      const out=[];for(const l of all.values()){const same=l.length>1&&l.every(e=>[0,1].every(s=>Math.hypot(pt(e[s])[0]-pt(l[0][s])[0],pt(e[s])[1]-pt(l[0][s])[1])<.004));if(!same)for(const e of l)out.push(...e)}return out};
+    return{pos,good,bad,ix,grid,part,edges:{good:seams(good),bad:seams(bad)}}};
+  const M={cushion:build(box,planar),rug:build(cloth,(x,y,z,s,t)=>[.02+.96*s**3,.02+.96*t])};
+  M.cushion.cut=true;
+
+  const geo=new THREE.BufferGeometry(),mat=new THREE.MeshStandardMaterial({roughness:.95,side:THREE.DoubleSide}),mesh=new THREE.Mesh(geo,mat);S.add(mesh);
+  const lineOf=(c,w)=>{const l=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:c}));S.add(l);return l};
+  const gridL=lineOf(0x13213A);
+  const seamG=new THREE.CylinderGeometry(.013,.013,1,6);let seamM=null;
+  const bar=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,2.4,20).rotateZ(Math.PI/2),new THREE.MeshStandardMaterial({color:0x6B3E1C,roughness:.6}));bar.position.set(0,1.02,0);S.add(bar);
+  const dot=new THREE.Mesh(new THREE.SphereGeometry(.04,20,14),new THREE.MeshBasicMaterial({color:0xE2A04A,depthTest:false}));dot.renderOrder=9;dot.visible=false;S.add(dot);
+  let obj='cushion',lay='good',pic='sadu',cur=null,mark=null;
+  const SIZE=2.9;
+  const flat=(u,v)=>[(u-.5)*SIZE,(v-.5)*SIZE,0];
+  // open the box like a carton: each side turns on the edge it still shares, then the whole net turns to face us
+  const open=(x,y,z,k,e)=>{const t=e*Math.PI/2,c=Math.cos(t),s=Math.sin(t);let a,b;
+    if(k===3){a=y+HH;b=-HD-z;y=-HH+a*c+b*s;z=-HD-(b*c-a*s);k=2}
+    if(k===1){a=y-HH;b=z-HD;y=HH+a*c+b*s;z=HD+b*c-a*s}else if(k===2){a=y-HH;b=-HD-z;y=HH+a*c+b*s;z=-HD-(b*c-a*s)}
+    else if(k===4){a=y-HH;b=-HW-x;y=HH+a*c+b*s;x=-HW-(b*c-a*s)}else if(k===5){a=y-HH;b=x-HW;y=HH+a*c+b*s;x=HW+b*c-a*s}
+    y-=HH*e;const g=1+(SC*SIZE-1)*e;return[x*g,(y*c-z*s)*g+((V0+(h2+HD)*SC)-.5)*SIZE*e,(y*s+z*c)*g]};
+  const shape=()=>{const k=+$('unfold').value,e=k*k*(3-2*k),m=M[obj],uv=m[lay],n=m.pos.length/3,a=geo.attributes.position.array;
+    for(let i=0;i<n;i++){const f=flat(uv[i*2],uv[i*2+1]),lift=Math.sin(e*Math.PI)*.5;if(m.cut&&lay==='good'){const p=open(m.pos[i*3],m.pos[i*3+1],m.pos[i*3+2],m.part[i],e),w=e**4;for(let c=0;c<3;c++)a[i*3+c]=L(p[c],f[c],w)}
+      else{a[i*3]=L(m.pos[i*3],f[0],e);a[i*3+1]=L(m.pos[i*3+1],f[1],e);a[i*3+2]=L(m.pos[i*3+2],f[2],e)+lift}}
+    geo.attributes.position.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere();geo.computeBoundingBox();
+    gridL.geometry.attributes.position.needsUpdate=true;gridL.visible=$('wire').checked;bar.visible=obj==='rug'&&k<.04;
+    const E=m.edges[lay],q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),A=new THREE.Vector3(),B=new THREE.Vector3(),mm=new THREE.Matrix4(),sc=new THREE.Vector3(1,1,1);
+    if(seamM.visible=$('seams').checked)for(let i=0;i<E.length/2;i++){A.fromArray(a,E[i*2]*3);B.fromArray(a,E[i*2+1]*3);const d=B.clone().sub(A),l=d.length()||1e-6;q.setFromUnitVectors(up,d.divideScalar(l));sc.set(1,l,1);mm.compose(A.add(B).multiplyScalar(.5),q,sc);seamM.setMatrixAt(i,mm)}
+    seamM.instanceMatrix.needsUpdate=true;$('uo').textContent=Math.round(k*100)+'%';place()};
+  const load=()=>{const m=M[obj],n=m.pos.length/3;geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(m[lay],2));geo.deleteAttribute('normal');geo.setIndex(m.ix);
+    gridL.geometry.setAttribute('position',geo.attributes.position);gridL.geometry.setIndex(m.grid);gridL.frustumCulled=false;
+    if(seamM){S.remove(seamM);seamM.dispose()}seamM=new THREE.InstancedMesh(seamG,new THREE.MeshBasicMaterial({color:0xE2801F}),Math.max(1,m.edges[lay].length/2));seamM.count=m.edges[lay].length/2;seamM.frustumCulled=false;S.add(seamM);mark=null;paint();shape();draw2()};
+  const paint=()=>{const t=TX[pic],r=+$('tile').value;t.wrapS=t.wrapT={r:THREE.RepeatWrapping,c:THREE.ClampToEdgeWrapping,m:THREE.MirroredRepeatWrapping}[$('wrap').value];t.repeat.set(r,r);t.needsUpdate=true;mat.map=t;mat.needsUpdate=true;$('to').textContent=r+' ×'};
+  // ---- 2D view ----
+  const uc=$('uvc'),x=uc.getContext('2d'),Z=640;
+  const draw2=()=>{const m=M[obj],uv=m[lay],r=+$('tile').value,w=$('wrap').value,src=pic==='sadu'?woven:checker,s=Z/r;x.clearRect(0,0,Z,Z);
+    for(let i=0;i<Math.ceil(r);i++)for(let j=0;j<Math.ceil(r);j++){const px=i*s,py=Z-(j+1)*s;x.save();x.translate(px,py);
+      if(w==='c'&&(i||j)){x.drawImage(src,i?N-1:0,j?0:0,i?1:N,j?1:N,0,0,s+1,s+1)}
+      else if(w==='m'){x.translate(i%2?s:0,j%2?s:0);x.scale(i%2?-1:1,j%2?-1:1);x.drawImage(src,0,0,s+.5,s+.5)}else x.drawImage(src,0,0,s+.5,s+.5);x.restore()}
+    x.lineWidth=1;x.strokeStyle='rgba(19,33,58,.55)';x.beginPath();for(let i=0;i<m.grid.length;i+=2){const a=m.grid[i]*2,b=m.grid[i+1]*2;x.moveTo(uv[a]*Z,(1-uv[a+1])*Z);x.lineTo(uv[b]*Z,(1-uv[b+1])*Z)}x.stroke();
+    if($('seams').checked){for(const [c,l] of [['#FFF',6],['#E2801F',3.5]]){x.strokeStyle=c;x.lineWidth=l;x.beginPath();for(let i=0,E=m.edges[lay];i<E.length;i+=2){const a=E[i]*2,b=E[i+1]*2;x.moveTo(uv[a]*Z,(1-uv[a+1])*Z);x.lineTo(uv[b]*Z,(1-uv[b+1])*Z)}x.stroke()}}
+    if(mark){x.fillStyle='#E2A04A';x.strokeStyle='#13213A';x.lineWidth=4;x.beginPath();x.arc(mark.u*Z,(1-mark.v)*Z,13,0,7);x.fill();x.stroke()}};
+  const place=()=>{dot.visible=!!mark;if(mark){const a=geo.attributes.position.array,[i,j,k]=mark.f,[p,q,r]=mark.b;for(const [n,c] of [['x',0],['y',1],['z',2]])dot.position[n]=a[i*3+c]*p+a[j*3+c]*q+a[k*3+c]*r}};
+  const show=()=>{place();draw2();$('read').textContent=mark?`u = ${mark.u.toFixed(2)}, v = ${mark.v.toFixed(2)}`+(+$('tile').value>1?`, multiplied by ${$('tile').value} for tiling`:''):'No part of the model uses this place on the image.'};
+  const bary=(px,py,a,b,c)=>{const d=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);if(Math.abs(d)<1e-12)return null;const p=((b[1]-c[1])*(px-c[0])+(c[0]-b[0])*(py-c[1]))/d,q=((c[1]-a[1])*(px-c[0])+(a[0]-c[0])*(py-c[1]))/d;return p>=-1e-4&&q>=-1e-4&&p+q<=1.0001?[p,q,1-p-q]:null};
+  const from2=(u,v)=>{const m=M[obj],t=m[lay];for(let i=0;i<m.ix.length;i+=3){const f=[m.ix[i],m.ix[i+1],m.ix[i+2]],b=bary(u,v,...f.map(k=>[t[k*2],t[k*2+1]]));if(b){mark={u,v,f,b};show();return}}mark=null;show()};
+  const ray=new THREE.Raycaster();
+  const from3=e=>{const b=R.domElement.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),cam);const h=ray.intersectObject(mesh)[0];if(!h)return;
+    const a=geo.attributes.position,V=k=>new THREE.Vector3().fromBufferAttribute(a,k),f=[h.face.a,h.face.b,h.face.c],w=THREE.Triangle.getBarycoord(h.point,V(f[0]),V(f[1]),V(f[2]),new THREE.Vector3());if(!w)return;const t=M[obj][lay],bb=[w.x,w.y,w.z];mark={f,b:bb,u:f.reduce((s,k,i)=>s+t[k*2]*bb[i],0),v:f.reduce((s,k,i)=>s+t[k*2+1]*bb[i],0)};show()};
+  R.domElement.addEventListener('pointermove',e=>{if(!e.buttons)from3(e)});R.domElement.addEventListener('pointerdown',from3);
+  const p2=e=>{const b=uc.getBoundingClientRect();from2((e.clientX-b.left)/b.width,1-(e.clientY-b.top)/b.height)};uc.onpointermove=p2;uc.onpointerdown=p2;
+  // ---- controls ----
+  const pick=(ids,f)=>ids.forEach(i=>$(i).onclick=()=>{ids.forEach(j=>$(j).setAttribute('aria-pressed',i===j));f(i)});
+  const view=()=>{const k=cam.aspect<1.1?1.45:1;if(obj==='cushion')cam.position.set(2.1*k,2.2*k,4.1*k);else cam.position.set(1.1*k,.4*k,4.9*k);orbit.target.set(0,0,0)};
+  pick(['cushion','rug'],i=>{obj=i;$('unfold').value=0;load();view()});pick(['sadu','check'],i=>{pic=i;paint();draw2()});pick(['good','bad'],i=>{lay=i;load()});
+  let turning=false;
+  $('unfold').oninput=()=>{shape();turning=true};for(const i of['seams','wire'])$(i).onchange=()=>{shape();draw2()};$('tile').oninput=$('wrap').onchange=()=>{paint();draw2();if(mark)show()};
+  orbit.addEventListener('start',()=>turning=false);
+  const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};size();view();const ro=new ResizeObserver(size);ro.observe(stage);
+  load();$('msg').remove();window.ready=true;
+  const face=new THREE.Vector3();
+  window.viewer={draw(){if(turning){const k=+$('unfold').value,d=cam.position.length();face.set(0,0,d);cam.position.lerp(face,.12*k*k).setLength(d)}orbit.update();R.render(S,cam)},stop(){R.setAnimationLoop(null)},el:R.domElement};
+  R.setAnimationLoop(()=>viewer.draw());
+}catch(e){console.error(e);if($('msg'))$('msg').textContent='The 3D model could not start. Try a browser with WebGL 2.'}
+</script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>AI-made video comparison</title>
+<meta name="claude:search" content="An interactive video comparison. Students drag a divider between two versions of the same animated shot to compare frame rates, motion blur and compression bitrates, with file sizes. IT 280 Computer Graphics and Multimedia example made with AI, with a find-the-faults activity.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;600&family=Manrope:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F4F6F8,#0E1726);--card:light-dark(#FFF,#18243A);--ink:light-dark(#13213A,#E9EEF6);--soft:light-dark(#4A5872,#B4C0D4);--blue:light-dark(#2D5BC9,#9DB9FF);--on:light-dark(#FFF,#0E1726);--line:light-dark(#D5DCE6,#33425C)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Manrope,system-ui,sans-serif;overflow-x:clip}
+main,header{max-width:1160px;margin:auto;padding:0 16px}header{padding-top:22px;padding-bottom:16px}
+h1,h2{font-family:"Bricolage Grotesque",Manrope,sans-serif;line-height:1.1;margin:0}h1{font-size:clamp(28px,5vw,42px);margin-top:10px}h2{font-size:26px;margin-bottom:12px}h3{margin:0 0 6px;font-size:18px}
+p{max-width:68ch;margin:0 0 12px}a{color:var(--blue)}header a{font-weight:600}header p,.soft{color:var(--soft)}header p{margin-top:8px}
+button,select{font:600 15px Manrope,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}select{font-size:16px;width:100%}
+button[aria-pressed=true],.main{background:var(--blue);border-color:var(--blue);color:var(--on)}
+:focus-visible{outline:3px solid #E2A04A;outline-offset:2px}
+input[type=range]{accent-color:var(--blue);width:100%;height:36px;margin:0;display:block}input[type=checkbox]{accent-color:var(--blue);width:20px;height:20px;flex:none}
+label{font-size:15px;font-weight:600;display:block}label.tick{display:flex;gap:9px;align-items:center;min-height:40px}label output{float:right;color:var(--soft);font-variant-numeric:tabular-nums}
+.stage{position:relative;height:min(62vh,580px);min-height:340px;border-radius:22px;overflow:hidden;background:#13213A}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.msg{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#FFF;font-weight:600;padding:20px}
+.badge{position:absolute;left:12px;top:12px;background:#13213A;color:#FFF;font-size:13px;font-weight:600;padding:5px 11px;border-radius:9px;pointer-events:none;z-index:5}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.bar>span{font-size:14px;color:var(--soft)}
+.panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-top:16px}
+.card{background:var(--card);border-radius:22px;padding:20px}.card p:last-child{margin:0}
+section{padding:34px 0 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+details{background:var(--card);border-radius:16px;padding:0 18px;margin-top:10px}summary{cursor:pointer;font-weight:600;padding:14px 0}details p{padding-bottom:6px}
+[lang=ar]{font-family:"IBM Plex Sans Arabic",Manrope,sans-serif}
+@media(max-width:600px){.stage{height:46vh;min-height:300px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><a href="../">IT 280 course home</a> · <a href="../week06/#frames">Week 6, Digital video</a>
+<h1>Same shot, seven different files</h1><p>Choose two versions, drag the line between them, and decide which differences are worth the extra data.</p></header>
+<main>
+<style>
+#vs{height:auto;aspect-ratio:16/9;max-height:none;min-height:0;cursor:ew-resize;touch-action:pan-y}
+#zoom{position:absolute;inset:0;transform-origin:var(--zx,50%) var(--zy,70%)}
+#vs video{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:fill}
+#clipA{position:absolute;inset:0}
+#cut{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#FFF;box-shadow:0 0 0 1px #13213A;pointer-events:none}
+#cut::after{content:"◂ ▸";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#FFF;color:#13213A;border-radius:20px;padding:6px 10px;font-weight:700;white-space:nowrap}
+.tag{position:absolute;bottom:12px;background:#13213A;color:#FFF;font-size:14px;font-weight:600;padding:5px 11px;border-radius:9px;pointer-events:none}#ta{left:12px}#tb{right:12px}
+.size{display:grid;grid-template-columns:150px minmax(0,1fr) 88px;gap:10px;align-items:center;padding:5px 0;font-size:15px}.size i{display:block;height:18px;border-radius:5px;background:var(--blue);min-width:3px}.size b{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.size{grid-template-columns:112px minmax(0,1fr) 76px;font-size:14px}.tag span{display:none}}
+</style>
+<div class="stage" id="vs"><div id="zoom"><video id="vb" muted loop playsinline></video><div id="clipA"><video id="va" muted loop playsinline></video></div></div><div id="cut"></div><div class="tag" id="ta"></div><div class="tag" id="tb"></div><div class="badge">AI-generated example</div><div class="msg" id="msg" role="status">Loading the clips…</div></div>
+<div class="bar"><button id="play" class="main" disabled>Pause</button><button id="step">Next frame</button><button id="slow" aria-pressed="false">Quarter speed</button><span>Zoom</span><button id="z1" aria-pressed="true">1×</button><button id="z3" aria-pressed="false">3×</button></div>
+<div class="panel">
+<div class="card"><label>Left side<select id="sa"></select></label><label style="margin-top:10px">Right side<select id="sb"></select></label></div>
+<div class="card"><label>Dividing line<input type="range" id="split" min="0" max="100" value="50"></label><div class="bar" id="pairs"><span>Compare</span></div></div>
+</div>
+<section><h2>What each file costs</h2><div class="card"><div id="sizes"></div><p class="soft" style="margin-top:12px">Four seconds of 960 × 540 video, H.264, no sound. Uncompressed at 24 fps, the same shot would be about 149 MB (960 × 540 × 24 bits × 24 fps × 4 s ÷ 8).</p></div></section>
+<section><h2>Try this</h2><div class="grid"><div class="card"><h3>Judge the motion</h3><p>Compare <b>12 fps</b> with <b>60 fps</b> and watch the legs. Then compare 24 fps with and without motion blur.</p></div><div class="card"><h3>Hunt for damage</h3><p>Compare <b>High</b> with <b>Very low</b> bitrate, pause, and zoom in. Look first at the sand and the tent stripes.</p></div><div class="card"><h3>Find your limit</h3><p>Which is the smallest file you would accept on a phone? Zoom out before you decide: viewers do not watch at 3×.</p></div></div></section>
+<section><h2>Find the faults</h2><p>AI output can look finished and still be wrong or incomplete. Write down three problems before you open the notes.</p><details><summary>24 fps without motion blur</summary><p>Every frame is perfectly sharp, so the movement looks jumpy. A real camera blurs moving things a little during each exposure.</p></details><details><summary>The motion blur</summary><p>It is an average of 12 separate pictures for each frame. When something moves fast, look for a faint row of copies in place of a smooth streak.</p></details><details><summary>The sand</summary><p>The ripples are a mathematical pattern. The feet leave no prints and throw up no dust.</p></details><details><summary>Is it a fair test?</summary><p>This is clean computer graphics with a flat sky. Real footage has noise, leaves and crowds, which need a higher bitrate for the same quality.</p></details></section>
+<section><h2>How it was made</h2><div class="card"><p>Claude (Anthropic), an AI assistant, made the animated scene, rendered the same four seconds in several ways, and wrote this page. The clips were then compressed with x264, a normal H.264 encoder, not with AI. The file sizes shown are the real sizes of these clips.</p></div></section>
+<section style="padding-bottom:48px"><details><summary lang="ar" dir="rtl">الشرح بالعربية</summary><div lang="ar" dir="rtl"><p>قارن بين نسختين من اللقطة نفسها: اختر النسختين واسحب الخط الفاصل بينهما. تختلف النسخ في معدل الإطارات (frame rate) وضبابية الحركة (motion blur) ومعدل البت (bitrate).</p><p>أوقف الفيديو وكبّر الصورة لترى أثر الضغط في الرمل وخطوط الخيمة، ثم قرّر أصغر ملف تقبله للعرض على الجوال.</p><p>هذا المثال من إنتاج الذكاء الاصطناعي (Claude). اكتب ثلاثة عيوب تلاحظها قبل فتح قسم Find the faults. النص الإنجليزي هو المرجع.</p></div></details></section>
+</main>
+<script>addEventListener('error',e=>{const m=document.getElementById('msg');if(m&&!window.ready)m.textContent='This example could not load. Check your connection and reload the page.'},true)</script>
+<script>
+{
+const V=/*CLIPS*/[{"k": "f12", "n": "12 fps, no blur", "f": 12, "b": 1721671}, {"k": "f24", "n": "24 fps, no blur", "f": 24, "b": 2231013}, {"k": "b24", "n": "24 fps, motion blur (high)", "f": 24, "b": 1785934}, {"k": "f60", "n": "60 fps, no blur", "f": 60, "b": 2787733}, {"k": "q1", "n": "Medium bitrate, 890 kbps", "f": 24, "b": 446841}, {"k": "q2", "n": "Low bitrate, 360 kbps", "f": 24, "b": 180594}, {"k": "q3", "n": "Very low bitrate, 120 kbps", "f": 24, "b": 62043}];
+const $=i=>document.getElementById(i),A=$('va'),B=$('vb'),urls={};let on=!matchMedia('(prefers-reduced-motion:reduce)').matches,rate=1,job=0;
+const by=k=>V.find(v=>v.k===k),kb=b=>b>=1e6?(b/1e6).toFixed(2)+' MB':Math.round(b/1e3)+' kB';
+for(const s of ['sa','sb'])V.forEach(v=>$(s).add(new Option(v.n,v.k)));
+const get=async k=>urls[k]??=URL.createObjectURL(new Blob([await(await fetch(k+'.mp4')).arrayBuffer()],{type:'video/mp4'}));
+const ready=v=>new Promise((ok,no)=>{if(v.readyState>=2)return ok();v.onloadeddata=ok;v.onerror=no});
+const seek=(v,t)=>new Promise(ok=>{v.onseeked=ok;v.currentTime=t;setTimeout(ok,600)});
+const label=()=>$('play').textContent=on?'Pause':'Play';
+const run=()=>{for(const v of[A,B]){v.playbackRate=rate;on?v.play().catch(()=>{on=false;label()}):v.pause()}label()};
+const load=async()=>{const j=++job,t=B.currentTime||0,a=$('sa').value,b=$('sb').value;try{const [ua,ub]=await Promise.all([get(a),get(b)]);if(j!==job)return;A.pause();B.pause();
+  if(A.src!==ua)A.src=ua;if(B.src!==ub)B.src=ub;await Promise.all([ready(A),ready(B)]);await Promise.all([seek(A,t),seek(B,t)]);if(j!==job)return;
+  for(const [i,k] of [['ta',a],['tb',b]]){const n=document.createElement('span');n.textContent=by(k).n+', ';$(i).replaceChildren(n,kb(by(k).b))}$('msg').hidden=true;$('play').disabled=false;window.ready=true;run()}catch(e){$('msg').hidden=false;$('msg').textContent='The clips could not load. Reload the page to try again.'}};
+const split=p=>{p=Math.max(0,Math.min(100,p));$('split').value=p;$('cut').style.left=p+'%';clip()};
+let z=1,zx=50,zy=70;
+const clip=()=>{const p=+$('split').value,x=zx+(p-zx)/z;$('clipA').style.clipPath=`inset(0 ${100-x}% 0 0)`;$('zoom').style.transform=`scale(${z})`;$('zoom').style.setProperty('--zx',zx+'%');$('zoom').style.setProperty('--zy',zy+'%')};
+const vs=$('vs');let drag=false;const at=e=>{const r=vs.getBoundingClientRect();return[(e.clientX-r.left)/r.width*100,(e.clientY-r.top)/r.height*100]};
+vs.onpointerdown=e=>{drag=true;try{vs.setPointerCapture(e.pointerId)}catch{}split(at(e)[0])};vs.onpointermove=e=>{if(drag)split(at(e)[0])};vs.onpointerup=vs.onpointercancel=()=>drag=false;
+$('split').oninput=e=>split(+e.target.value);$('sa').onchange=$('sb').onchange=load;
+$('play').onclick=()=>{on=!on;if(on)A.currentTime=B.currentTime;run()};
+$('slow').onclick=e=>{rate=rate===1?.25:1;e.currentTarget.setAttribute('aria-pressed',rate!==1);run()};
+$('step').onclick=async()=>{on=false;run();const f=Math.min(by($('sa').value).f,by($('sb').value).f),t=((Math.floor(B.currentTime*f+.01)+1)/f+.002)%4;await Promise.all([seek(A,t),seek(B,t)])};
+for(const n of [1,3])$('z'+n).onclick=()=>{z=n;$('z1').setAttribute('aria-pressed',n===1);$('z3').setAttribute('aria-pressed',n===3);clip()};
+for(const [t,a,b] of [['12 and 60 fps','f12','f60'],['Motion blur','f24','b24'],['High and very low','b24','q3']]){const x=document.createElement('button');x.textContent=t;x.onclick=()=>{$('sa').value=a;$('sb').value=b;load()};$('pairs').append(x)}
+const top=Math.max(...V.map(v=>v.b));$('sizes').innerHTML=V.map(v=>`<div class="size"><span>${v.n}</span><i style="width:${v.b/top*100}%"></i><b>${kb(v.b)}</b></div>`).join('');
+// keep the two videos together
+setInterval(()=>{if(on&&!A.seeking&&!B.seeking&&A.readyState>2&&B.readyState>2){let d=A.currentTime-B.currentTime;if(Math.abs(d)>2)d-=4*Math.sign(d);if(Math.abs(d)>.25)A.currentTime=B.currentTime;else A.playbackRate=rate*(Math.abs(d)>.012?1-Math.max(-.12,Math.min(.12,d*2)):1)}},120);
+$('sa').value='b24';$('sb').value='q3';split(50);load();
+window.viewer={pause(){on=false;run()}};
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>AI-made playable character</title>
+<meta name="claude:search" content="A small playable 3D scene. Students walk a character around a desert tent with arrow keys or touch buttons while a state machine diagram shows Idle, Walk and Wave, and they can cause and fix foot sliding. IT 280 Computer Graphics and Multimedia example made with AI, with a find-the-faults activity.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;600&family=Manrope:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F4F6F8,#0E1726);--card:light-dark(#FFF,#18243A);--ink:light-dark(#13213A,#E9EEF6);--soft:light-dark(#4A5872,#B4C0D4);--blue:light-dark(#2D5BC9,#9DB9FF);--on:light-dark(#FFF,#0E1726);--line:light-dark(#D5DCE6,#33425C)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Manrope,system-ui,sans-serif;overflow-x:clip}
+main,header{max-width:1160px;margin:auto;padding:0 16px}header{padding-top:22px;padding-bottom:16px}
+h1,h2{font-family:"Bricolage Grotesque",Manrope,sans-serif;line-height:1.1;margin:0}h1{font-size:clamp(28px,5vw,42px);margin-top:10px}h2{font-size:26px;margin-bottom:12px}h3{margin:0 0 6px;font-size:18px}
+p{max-width:68ch;margin:0 0 12px}a{color:var(--blue)}header a{font-weight:600}header p,.soft{color:var(--soft)}header p{margin-top:8px}
+button,select{font:600 15px Manrope,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}select{font-size:16px;width:100%}
+button[aria-pressed=true],.main{background:var(--blue);border-color:var(--blue);color:var(--on)}
+:focus-visible{outline:3px solid #E2A04A;outline-offset:2px}
+input[type=range]{accent-color:var(--blue);width:100%;height:36px;margin:0;display:block}input[type=checkbox]{accent-color:var(--blue);width:20px;height:20px;flex:none}
+label{font-size:15px;font-weight:600;display:block}label.tick{display:flex;gap:9px;align-items:center;min-height:40px}label output{float:right;color:var(--soft);font-variant-numeric:tabular-nums}
+.stage{position:relative;height:min(62vh,580px);min-height:340px;border-radius:22px;overflow:hidden;background:#13213A}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.msg{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#FFF;font-weight:600;padding:20px}
+.badge{position:absolute;left:12px;top:12px;background:#13213A;color:#FFF;font-size:13px;font-weight:600;padding:5px 11px;border-radius:9px;pointer-events:none;z-index:5}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.bar>span{font-size:14px;color:var(--soft)}
+.panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-top:16px}
+.card{background:var(--card);border-radius:22px;padding:20px}.card p:last-child{margin:0}
+section{padding:34px 0 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+details{background:var(--card);border-radius:16px;padding:0 18px;margin-top:10px}summary{cursor:pointer;font-weight:600;padding:14px 0}details p{padding-bottom:6px}
+[lang=ar]{font-family:"IBM Plex Sans Arabic",Manrope,sans-serif}
+@media(max-width:600px){.stage{height:46vh;min-height:300px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><a href="../">IT 280 course home</a> · <a href="../week14/#unity">Week 14, Character animation</a>
+<h1>Walk the man, watch the state machine</h1><p>Move with the arrow keys, WASD or the buttons, and press Wave. The diagram shows which state is playing and why it changed.</p></header>
+<main>
+<style>
+.pad{position:absolute;right:14px;bottom:14px;display:grid;grid-template-columns:repeat(3,48px);gap:6px;z-index:4}.pad button{height:48px;padding:0;font-size:20px;background:#13213Acc;color:#FFF;border-color:#FFFFFF66;touch-action:none;user-select:none;-webkit-user-select:none}.pad button:active{background:#2D5BC9}
+#wv{position:absolute;left:14px;bottom:14px;z-index:4;min-height:48px;background:#13213A;color:#FFF;border-color:#FFFFFF66}
+#fsm{width:100%;display:block}#fsm text{font:600 14px Manrope,sans-serif;fill:var(--ink)}#fsm .c{font-size:12px;fill:var(--soft)}
+#fsm rect{fill:var(--bg);stroke:var(--line);stroke-width:2}#fsm .on rect{fill:var(--blue);stroke:var(--blue)}#fsm .on text{fill:var(--on)}
+#fsm path{fill:none;stroke:var(--soft);stroke-width:2}#fsm .hot{stroke:#E2A04A;stroke-width:5}
+#log{margin:8px 0 0;padding:0;list-style:none;font-size:14px;color:var(--soft);min-height:72px}
+.wide{grid-column:span 2}@media(max-width:700px){.wide{grid-column:auto}#fsm text{font-size:22px}#fsm .c{font-size:17px}}
+</style>
+<div class="stage" id="stage"><div class="msg" id="msg" role="status">Loading the character…</div><div class="badge">AI-generated example</div>
+<button id="wv">Wave</button><div class="pad" id="pad"><span></span><button data-k="up" aria-label="Walk away">▲</button><span></span><button data-k="left" aria-label="Walk left">◀</button><button data-k="down" aria-label="Walk towards you">▼</button><button data-k="right" aria-label="Walk right">▶</button></div></div>
+<div class="panel">
+<div class="card wide"><h3>State machine</h3><svg id="fsm" viewBox="0 0 520 190" role="img" aria-label="States Idle, Walk and Wave, joined by arrows">
+<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" style="fill:var(--soft);stroke:none"/></marker></defs>
+<path id="t-Idle-Walk" d="M320 76H400" marker-end="url(#ah)"/><path id="t-Walk-Idle" d="M400 114H320" marker-end="url(#ah)"/><path id="t-Idle-Wave" d="M200 76H120" marker-end="url(#ah)"/><path id="t-Wave-Idle" d="M120 114H200" marker-end="url(#ah)"/><path id="t-Wave-Walk" d="M65 65C100 12 420 12 455 65" marker-end="url(#ah)"/>
+<g id="s-Wave"><rect x="10" y="65" width="110" height="60" rx="14"/><text x="65" y="100" text-anchor="middle">Wave</text></g><g id="s-Idle"><rect x="200" y="65" width="120" height="60" rx="14"/><text x="260" y="100" text-anchor="middle">Idle</text></g><g id="s-Walk"><rect x="400" y="65" width="110" height="60" rx="14"/><text x="455" y="100" text-anchor="middle">Walk</text></g>
+<text class="c" x="260" y="17" text-anchor="middle">Speed &gt; 0.1</text><text class="c" x="360" y="56" text-anchor="middle">Speed &gt; 0.1</text><text class="c" x="360" y="140" text-anchor="middle">Speed &lt; 0.1</text><text class="c" x="160" y="56" text-anchor="middle">Wave trigger</text><text class="c" x="160" y="140" text-anchor="middle">Clip ends</text><text class="c" id="par" x="260" y="178" text-anchor="middle"></text></svg></div>
+<div class="card"><h3>What just happened</h3><ol id="log" role="status"></ol></div>
+<div class="card"><label>Walking speed <output id="spo"></output><input type="range" id="sp" min="0.5" max="2.5" step="0.1" value="1.1"></label>
+<label class="tick"><input type="checkbox" id="match" checked>Match clip to speed</label><p class="soft" id="slide"></p></div>
+<div class="card"><label>Cross-fade <output id="cfo"></output><input type="range" id="cf" min="0" max="0.8" step="0.05" value="0.25"></label>
+<p class="soft">Time taken to blend from one clip to the next.</p></div>
+<div class="card"><h3>Scene</h3><label class="tick"><input type="checkbox" id="prints" checked>Leave a mark where each foot lands</label><button id="reset">Back to the start</button></div>
+</div>
+<section><h2>Try this</h2><div class="grid"><div class="card"><h3>Follow a transition</h3><p>Start and stop walking. The controls only change <b>Speed</b>. The state machine decides which clip plays, as in Lab 14.</p></div><div class="card"><h3>Break the cross-fade</h3><p>Set the cross-fade to 0 and start walking. The pose jumps. Find the shortest time that still looks smooth.</p></div><div class="card"><h3>Make the feet slide</h3><p>Untick <b>Match clip to speed</b> and move at 2.5 m/s. The body now travels further than each step covers.</p></div></div></section>
+<section><h2>Find the faults</h2><p>AI output can look finished and still be wrong or incomplete. Write down three problems before you open the notes.</p><details><summary>Walking to waving</summary><p>Press Wave while walking: nothing happens. The diagram has no arrow from Walk to Wave. Is that a fault or a design decision?</p></details><details><summary>Fast walking</summary><p>At 2.5 m/s he only walks with quicker steps. A person would lean and start to run. The controller has no Run state and no blend tree.</p></details><details><summary>Turning</summary><p>His feet do not step when he turns on the spot. The whole body rotates like an object on a plate.</p></details><details><summary>The tent and the camel</summary><p>He can walk through the tent poles, and the camel never reacts to him. Only the walls, the seats and the camel’s body block him.</p></details></section>
+<section><h2>How it was made</h2><div class="card"><p>Claude (Anthropic), an AI assistant, proposed this example, modelled and animated the man, camel and tent with a Python script for Blender, and wrote the page code. No motion capture and no Mixamo clips were used. The three.js library draws the scene in real time on your own GPU.</p></div></section>
+<section style="padding-bottom:48px"><details><summary lang="ar" dir="rtl">الشرح بالعربية</summary><div lang="ar" dir="rtl"><p>حرّك الرجل بالأسهم أو بالأزرار واضغط Wave للتلويح، وراقب مخطط آلة الحالات (state machine): أزرار التحكم تغيّر المعامل Speed فقط، وآلة الحالات هي التي تختار المقطع.</p><p>اجعل مدة المزج (cross-fade) صفرًا ولاحظ قفزة الوضعية، ثم ألغِ خيار Match clip to speed وزِد السرعة لترى انزلاق القدمين.</p><p>هذا المثال من إنتاج الذكاء الاصطناعي (Claude). اكتب ثلاثة عيوب تلاحظها قبل فتح قسم Find the faults. النص الإنجليزي هو المرجع.</p></div></details></section>
+</main>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script>addEventListener('error',e=>{const m=document.getElementById('msg');if(m&&!window.ready)m.textContent='This example could not load. Check your connection and reload the page.'},true)</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+const $=i=>document.getElementById(i),stage=$('stage');
+try{
+  const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;stage.prepend(R.domElement);
+  const S=new THREE.Scene();S.background=new THREE.Color(0xA9C3E0);S.fog=new THREE.Fog(0xC9CFD2,28,60);S.add(new THREE.HemisphereLight(0xCFE2FF,0xC49A6C,1.5));
+  const sun=new THREE.DirectionalLight(0xFFE2B8,3.2);sun.position.set(-9,12,13);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:1,far:45});S.add(sun);
+  const lamp=new THREE.PointLight(0xFFA050,14,9);lamp.position.set(0,1.9,.4);S.add(lamp);
+  const cam=new THREE.PerspectiveCamera(42,1,.05,120),orbit=new OrbitControls(cam,R.domElement);orbit.enableDamping=true;orbit.enablePan=false;orbit.maxPolarAngle=1.5;orbit.minDistance=2.2;orbit.maxDistance=14;
+  const GL=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const [world,man]=await Promise.all(['tent-scene.glb','man.glb'].map(u=>GL.loadAsync(u)));
+  const prep=g=>g.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;if(o.isSkinnedMesh)o.frustumCulled=false}});prep(world);prep(man);
+  // the walking man and the lead rope of the first example are hidden; the camel stays
+  world.scene.traverse(o=>{if(/^(Man_Rig|Rope_Rig|Lead_Rope)/.test(o.name))o.visible=false});
+  const wm=new THREE.AnimationMixer(world.scene),cc=world.animations.find(a=>/camel/i.test(a.name)),ca=wm.clipAction(cc);ca.play();
+  let ct=9.2,cd=1;const camel=t=>{ca.time=t;wm.update(0)};camel(ct);S.add(world.scene);
+  const hero=new THREE.Group();hero.add(man.scene);S.add(hero);
+  const src=man.animations[0],clip=(n,a,b)=>THREE.AnimationUtils.subclip(src,n,a,b,30);
+  const STRIDE=1.12,W0=1.05,mix=new THREE.AnimationMixer(man.scene),act={Idle:mix.clipAction(clip('Idle',0,91)),Walk:mix.clipAction(clip('Walk',100,133)),Wave:mix.clipAction(clip('Wave',140,216))};
+  act.Wave.setLoop(THREE.LoopOnce);act.Wave.clampWhenFinished=true;
+  const WALK=act.Walk.getClip().duration,natural=STRIDE/WALK;
+  let state='Idle',speed=0,trigger=false,hot=null;act.Idle.play();
+  const say=t=>{const li=document.createElement('li');li.textContent=t;$('log').prepend(li);while($('log').children.length>3)$('log').lastChild.remove()};
+  const go=(to,why)=>{const a=act[state],b=act[to],d=+$('cf').value;b.reset().play();b.enabled=true;if(d>0){b.setEffectiveWeight(1);a.crossFadeTo(b,d,false)}else{a.stop();b.setEffectiveWeight(1)}
+    $('t-'+state+'-'+to)?.classList.add('hot');const h=$('t-'+state+'-'+to);setTimeout(()=>h?.classList.remove('hot'),600);say(`${state} to ${to}: ${why}`);state=to;for(const n in act)$('s-'+n).classList.toggle('on',n===to)};
+  $('s-Idle').classList.add('on');say('Idle is the starting state');
+  // the state machine: it reads parameters, the controls only set them
+  const machine=()=>{if(state==='Idle'&&speed>.1)go('Walk','Speed > 0.1');else if(state==='Walk'&&speed<.1)go('Idle','Speed < 0.1');else if(state==='Wave'&&speed>.1)go('Walk','Speed > 0.1');else if(state==='Idle'&&trigger)go('Wave','Wave trigger');else if(state==='Wave'&&act.Wave.time>=act.Wave.getClip().duration-.02)go('Idle','clip ended');trigger=false};
+
+  // input
+  const held=new Set(),K={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right'};
+  addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;const k=K[e.code];if(k){held.add(k);e.preventDefault()}});addEventListener('keyup',e=>held.delete(K[e.code]));addEventListener('blur',()=>held.clear());
+  for(const b of $('pad').querySelectorAll('button')){const k=b.dataset.k;b.onpointerdown=e=>{held.add(k);try{b.setPointerCapture(e.pointerId)}catch{}};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>held.delete(k);b.oncontextmenu=e=>e.preventDefault();b.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){held.add(k);e.preventDefault()}};b.onkeyup=()=>held.delete(k);b.onblur=()=>held.delete(k)}
+  $('wv').onclick=()=>{if(state==='Idle')trigger=true;else say(`Wave pressed in ${state}: no arrow, so it is ignored`)};
+
+  // simple collisions: boxes in x, z
+  const boxes=[[-3.6,3.6,-2.35,-2.15],[-3.6,-3.4,-2.35,2.35],[3.4,3.6,-2.35,2.35],[-3.6,-1.5,2.15,2.35],[1.5,3.6,2.15,2.35],[-3,3,-2.1,-1.25],[-3.35,.05,4.55,5.65]],RAD=.28;
+  const free=(x,z)=>Math.hypot(x,z)<13&&!boxes.some(b=>x>b[0]-RAD&&x<b[1]+RAD&&z>b[2]-RAD&&z<b[3]+RAD);
+  // footprints
+  const PN=60,prints=new THREE.InstancedMesh(new THREE.CircleGeometry(.075,14).rotateX(-Math.PI/2).scale(1.7,1,.8),new THREE.MeshBasicMaterial({color:0x6B4524,transparent:true,opacity:.55,depthWrite:false}),PN),mm=new THREE.Matrix4();mm.makeScale(0,0,0);for(let i=0;i<PN;i++)prints.setMatrixAt(i,mm);prints.frustumCulled=false;S.add(prints);
+  let pi=0;const feet=['footL','footR'].map(n=>({b:man.scene.getObjectByName(n),down:true,p:new THREE.Vector3()}));
+  const fv=new THREE.Vector3();let slip=0;
+  const steps=(dt)=>{for(const f of feet){f.b.getWorldPosition(fv);const down=fv.y<.105;if(down&&!f.down&&state==='Walk'&&$('prints').checked&&Math.abs(fv.x)+Math.abs(fv.z)>0){mm.makeRotationY(hero.rotation.y).setPosition(fv.x+Math.cos(hero.rotation.y)*.05,.012,fv.z-Math.sin(hero.rotation.y)*.05);prints.setMatrixAt(pi++%PN,mm);prints.instanceMatrix.needsUpdate=true}f.down=down;f.p.copy(fv)}};
+  const reset=()=>{hero.position.set(1.7,0,5.4);hero.rotation.y=-1.2;for(let i=0;i<PN;i++)prints.setMatrixAt(i,mm.makeScale(0,0,0));prints.instanceMatrix.needsUpdate=true;speed=0;const k=cam.aspect<1.1?1.5:1;orbit.target.set(1.7,1,5.4);cam.position.set(1.7+.6*k,1+1.3*k,5.4+4.3*k);orbit.update()};
+  $('reset').onclick=reset;
+  const texts=()=>{const v=+$('sp').value;$('spo').textContent=v.toFixed(1)+' m/s';$('cfo').textContent=(+$('cf').value).toFixed(2)+' s';const d=Math.abs(v-natural)*100/natural;$('slide').textContent=$('match').checked?`The clip plays at ${(v/natural).toFixed(2)}× so each step covers the ground.`:d<4?'Speed and clip happen to agree, so the feet hold.':`The clip is made for ${natural.toFixed(1)} m/s. The feet slide by about ${Math.round(Math.abs(v-natural)*100)} cm every second.`};
+  for(const i of['sp','cf','match'])$(i).oninput=texts;
+  for(const i of['sp','cf','match','prints'])$(i).addEventListener('pointerup',e=>setTimeout(()=>e.target.blur(),0));
+  const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};size();reset();texts();const ro=new ResizeObserver(size);ro.observe(stage);
+  const f=new THREE.Vector3(),r=new THREE.Vector3(),dir=new THREE.Vector3(),old=new THREE.Vector3();
+  const tick=dt=>{
+    cam.getWorldDirection(f);f.y=0;f.normalize();r.set(-f.z,0,f.x);dir.set(0,0,0);if(held.has('up'))dir.add(f);if(held.has('down'))dir.sub(f);if(held.has('right'))dir.add(r);if(held.has('left'))dir.sub(r);
+    const want=dir.lengthSq()>.01?+$('sp').value:0;speed+=Math.sign(want-speed)*Math.min(Math.abs(want-speed),dt*6);
+    if(want){dir.normalize();const a=Math.atan2(-dir.z,dir.x);let d=(a-hero.rotation.y)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;hero.rotation.y+=d*(1-Math.exp(-9*dt))}
+    old.copy(hero.position);if(speed>.02){const x=Math.cos(hero.rotation.y)*speed*dt,z=-Math.sin(hero.rotation.y)*speed*dt,p=hero.position;if(free(p.x+x,p.z+z)){p.x+=x;p.z+=z}else if(free(p.x+x,p.z))p.x+=x;else if(free(p.x,p.z+z))p.z+=z;else if(!want)speed=0}
+    machine();act.Walk.timeScale=$('match').checked?Math.max(.3,speed/natural):1;mix.update(dt);
+    ct+=dt*cd;if(ct>10.8||ct<9.2){cd*=-1;ct=Math.min(10.8,Math.max(9.2,ct))}camel(ct);
+    man.scene.updateMatrixWorld(true);hero.updateMatrixWorld(true);steps(dt);
+    f.copy(hero.position).sub(old);cam.position.add(f);orbit.target.add(f);sun.position.set(hero.position.x*0-9,12,13);
+    $('par').textContent=`Speed = ${speed.toFixed(1)}`};
+  $('msg').remove();window.ready=true;let last=performance.now();
+  window.viewer={tick,held,hero,state:()=>state,draw(){orbit.update();R.render(S,cam)},stop(){R.setAnimationLoop(null)},el:R.domElement};
+  R.setAnimationLoop(n=>{tick(Math.min(.05,(n-last)/1000));last=n;viewer.draw()});
+}catch(e){console.error(e);if($('msg'))$('msg').textContent='The scene could not load. Reload the page, or try a browser with WebGL 2.'}
+</script>
+</body>
+</html>
